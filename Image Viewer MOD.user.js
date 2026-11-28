@@ -1537,8 +1537,7 @@ const image = {
 
 
         if (!imageURL) {
-            image.markAsBroken(link);
-            console.log(link, extractor.status);
+            image.markAsBroken(link);            
             if (extractor && extractor.status !== 'online') {
                 rememberOfflineImage(link);
             }
