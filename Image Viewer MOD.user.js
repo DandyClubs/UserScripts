@@ -692,7 +692,7 @@ async function processFullSizeLink(linkElement, rootDomain) {
                         new Promise((_, reject) => {
                             timeoutId = setTimeout(() => reject(new Error('Timeout')), TASK_TIMEOUT_MS);
                         })
-                    ]);                    
+                    ]);
                     return imageURL;
                 } catch (error) {
                     console.warn(`[Queue] Failed (${attempt}/${MAX_FULL_SIZE_RETRIES}): ${href}`, linkElement, error);
@@ -1360,11 +1360,10 @@ function enqueueFullSizeIfNeeded(link, img) {
         }
     };
 
-    if (!img.complete) {
-        image.getSize(img).then(enqueueIfEligible).catch(error => console.error(error));
-    } else {
-        enqueueIfEligible();
-    }
+    image.getSize(img)
+    .then(enqueueIfEligible)
+    .catch(error => console.error(error));
+
 }
 
 
@@ -1535,9 +1534,8 @@ const image = {
             throw error;
         }
 
-
         if (!imageURL) {
-            image.markAsBroken(link);            
+            image.markAsBroken(link);
             if (extractor && extractor.status !== 'online') {
                 rememberOfflineImage(link);
             }
@@ -1647,7 +1645,7 @@ const image = {
     getSize(img) {
         img.removeAttribute('loading');
         return new Promise((resolve) => {
-            if (img.complete) {
+            if (img.complete && img.naturalWidth > 0) {
                 resolve({ width: img.naturalWidth, height: img.naturalHeight, isLoaded: img.complete });
             } else {
                 // onload 덮어쓰기 방지
