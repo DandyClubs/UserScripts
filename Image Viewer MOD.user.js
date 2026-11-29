@@ -1020,6 +1020,12 @@ async function getURLFromPage(linkData, extractor, requestDetails) {
         return null;
     }
 
+    else if (response.status === 400 || response.status === 404) {
+        console.warn(`[Image Viewer] Not Found ${response.status}; ${linkData.url}`);
+        return null;
+    }
+
+
     if (!html) {
         console.warn(`[Image Viewer] Empty response from: ${linkData.url}`);
         return null;
@@ -1455,6 +1461,9 @@ function ImageBigSize(image) {
 function ImageExists(image) {
     const W = image.naturalWidth;
     const H = image.naturalHeight;
+    if(image.dataset.loaded === "false") return false;
+    else if(W === 0 && H === 0) return false;
+
     const RootDomain = extractRootDomain(image.src);
 
     const noImageDimensions = {
@@ -1463,7 +1472,7 @@ function ImageExists(image) {
         'filesor.com': [{ w: 200, h: 200 }],
         'pixhost.to': [{ w: 257, h: 126 }],
         'pixroute.com': [{ w: 350, h: 337 }],
-        'imagevenue.com': [{ w: 150, h: 150 }, { w: 180, h: 150 }],
+        'imagevenue.com': [{ w: 150, h: 150 }, { w: 180, h: 150 }, { w: 240, h: 240 }],
         'imgclick.com': [{ w: 362, h: 70 }],
         'imgur.com': [{ w: 161, h: 81 }],
         'postimg.cc': [{ w: 320, h: 320 }],
@@ -1471,6 +1480,7 @@ function ImageExists(image) {
         'fastpic.ru': [{ w: 150, h: 113 }, { w: 150, h: 150 }],
         'imgbox.com': [{ w: 240, h: 240 }],
         'imageban.ru': [{ w: 150, h: 150 }],
+        'imagebam.com': [{ w: 240, h: 240 }],
     };
 
     const dimensions = noImageDimensions[RootDomain];
@@ -1649,12 +1659,12 @@ const image = {
             if (img.complete && img.naturalWidth > 0) {
                 resolve({ width: img.naturalWidth, height: img.naturalHeight, isLoaded: img.complete });
             } else {
-                
+
                 const cleanEvent = (img) => {
                     img.removeEventListener('load', onImgLoad);
                     img.removeEventListener('error', onImgError);
                 }
-                
+
                 const onImgLoad = () => {
                     cleanEvent(img);
                     resolve({ width: img.naturalWidth, height: img.naturalHeight, isLoaded: img.complete });
