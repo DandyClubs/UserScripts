@@ -1053,7 +1053,7 @@ async function getURLFromPage(linkData, extractor, requestDetails) {
     let url = match ? (match.groups ? match.groups.url : match[1]) : null;
 
     if (!url) {
-        console.warn(`[Image Viewer] ${response}, ${extractor.id}`);
+        console.warn(`[Image Viewer] ${extractor.id}`, response);
         console.warn(`[Image Viewer] Failed to get URL from page source: ${linkData.url}`);
         return null;
     }
@@ -1649,13 +1649,18 @@ const image = {
             if (img.complete && img.naturalWidth > 0) {
                 resolve({ width: img.naturalWidth, height: img.naturalHeight, isLoaded: img.complete });
             } else {
-                // onload 덮어쓰기 방지
-                const onImgLoad = () => {
+                
+                const cleanEvent = (img) => {
                     img.removeEventListener('load', onImgLoad);
+                    img.removeEventListener('error', onImgError);
+                }
+                
+                const onImgLoad = () => {
+                    cleanEvent(img);
                     resolve({ width: img.naturalWidth, height: img.naturalHeight, isLoaded: img.complete });
                 };
                 const onImgError = () => {
-                    img.removeEventListener('error', onImgError);
+                    cleanEvent(img);
                     console.log('이미지 로딩 에러!', img);
                     resolve({ width: 0, height: 0, isLoaded: false }); // 에러 시 처리
                 };

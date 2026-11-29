@@ -29,7 +29,7 @@
     const RETRY_INTERVAL = 10000;
     const MAX_RETRY_COUNT = 3;
     const LOAD_TIMEOUT = 60000;
-    const DECODE_TIMEOUT = 15000; // 디코딩 대기 및 처리 전용 타임아웃
+    const DECODE_TIMEOUT = 30000; // 개별 디코딩 처리 타임아웃
     const PROXY_LOAD_TIMEOUT = 30000;
 
     const tryProxy = ['https://wsrv.nl/?url=', 'https://proxy.duckduckgo.com/iu/?u='];
@@ -79,19 +79,10 @@
             }
             const targetSrc = img.src;
 
-            // 디코딩 큐 대기 시간이나 연산이 너무 지연될 경우 대비한 개별 타임아웃
-            const decodeTimer = setTimeout(() => {
-                console.warn('[ImageRetry] 디코딩 대기 또는 처리 타임아웃:', targetSrc);
-                resolve(false);
-            }, DECODE_TIMEOUT);
-
             decodeQueue.enqueue({
                 img,
                 targetSrc,
-                resolve: (success) => {
-                    clearTimeout(decodeTimer);
-                    resolve(success);
-                }
+                resolve
             });
             processDecodeQueue();
         });
@@ -107,19 +98,82 @@
 
             const { img, targetSrc, resolve } = task;
 
-            // 대기 중 DOM에서 제거되었거나 src가 바뀐 경우 스킵
-            if (!img || !img.isConnected || img.src !== targetSrc) {
+            // 대기 중 DOM에서 제거된 경우 스킵 및 상세 로그
+            if (!img || !img.isConnected) {
+                console.warn('[ImageRetry] decode() 스킵 - DOM 연결 해제됨:', {
+                    targetSrc,
+                    isConnected: Boolean(img?.isConnected),
+                });
                 resolve(false);
                 continue;
             }
 
+            // 대기 중 src가 다른 값으로 변경된 경우 체크
+            const currentSrc = img.currentSrc || img.src;
+            if (targetSrc && currentSrc && currentSrc !== targetSrc) {
+                console.warn('[ImageRetry] decode() 경고 - 대기 중 src 변경됨:', {
+                    targetSrc,
+                    currentSrc,
+                });
+            }
+
+            const startTime = performance.now();
+            let decodeTimer;
+
             try {
                 if ('decode' in img) {
-                    await img.decode();
+                    const decodePromise = img.decode().then(
+                        () => true,
+                        (err) => {
+                            const elapsedMs = Math.round(performance.now() - startTime);
+                            console.warn('[ImageRetry] decode() 실패:', {
+                                targetSrc,
+                                currentSrc: img.currentSrc || img.src,
+                                elapsedMs,
+                                complete: img.complete,
+                                naturalWidth: img.naturalWidth,
+                                naturalHeight: img.naturalHeight,
+                                errorName: err?.name,
+                                errorMessage: err?.message,
+                                error: err,
+                            });
+                            return false;
+                        }
+                    );
+
+                    const timeoutPromise = new Promise((resolveTimeout) => {
+                        decodeTimer = setTimeout(() => {
+                            const elapsedMs = Math.round(performance.now() - startTime);
+                            console.warn('[ImageRetry] decode() 처리 타임아웃:', {
+                                targetSrc,
+                                currentSrc: img.currentSrc || img.src,
+                                timeoutMs: DECODE_TIMEOUT,
+                                elapsedMs,
+                                complete: img.complete,
+                                naturalWidth: img.naturalWidth,
+                                naturalHeight: img.naturalHeight,
+                            });
+                            resolveTimeout(false);
+                        }, DECODE_TIMEOUT);
+                    });
+
+                    resolve(await Promise.race([decodePromise, timeoutPromise]));
+                } else {
+                    resolve(true);
                 }
-                resolve(true);
             } catch (err) {
+                const elapsedMs = Math.round(performance.now() - startTime);
+                console.warn('[ImageRetry] decode() 큐 처리 중 예외 발생:', {
+                    targetSrc,
+                    currentSrc: img?.currentSrc || img?.src,
+                    elapsedMs,
+                    errorName: err?.name,
+                    errorMessage: err?.message,
+                    error: err,
+                });
                 resolve(false);
+            } finally {
+                clearTimeout(decodeTimer);
             }
         }
 
@@ -190,10 +244,11 @@
 
                 enqueueDecode(img).then((ok) => {
                     if (ok) {
+                        //console.warn('[ImageRetry] decode 성공 (onLoad 이후):', img, img.src);
                         img.dataset.loaded = "true";
                         resolve('loaded');
                     } else {
-                        console.warn('[ImageRetry] decode 실패 (onLoad 이후):', img.src);
+                        console.warn('[ImageRetry] decode 실패 (onLoad 이후):', img, img.src);
                         resolve('corrupted');
                     }
                 });
@@ -486,7 +541,7 @@
 
     async function findWorkingProxy(url) {
 
-        
+
         const cachedProxyUrl = await getCachedProxyUrl(url);
         if (cachedProxyUrl) return cachedProxyUrl;
 
@@ -495,7 +550,7 @@
             imageDomain = extractRootDomain(url).toLowerCase();
         } catch {
             imageDomain = null;
-        }       
+        }
 
         const preferredProxy = imageDomain ? getSuccessfulProxy(imageDomain) : null;
         if (preferredProxy) {
@@ -650,7 +705,7 @@
             const imgElement = item.imgElement;
             if (!imgElement || !imgElement.isConnected) {
                 return;
-            }            
+            }
 
             const imgElementSrc = imgElement.src;
 
@@ -697,7 +752,7 @@
                     console.warn('[ImageRetry] 타임아웃된 이미지의 프록시 후보에서 로드에 실패했습니다:', imgElementSrc);
                     return;
                 }
-            }            
+            }
 
             if (!blockProxy && exists && !workingProxy && retryCount >= MAX_RETRY_COUNT) {
                 console.warn(`[ImageRetry] 최대 재시도 횟수(${MAX_RETRY_COUNT}회)에 도달했습니다.`, imgElement);
@@ -795,12 +850,12 @@
                 } else if (isProxyUrl(imgElement.src)) {
                     imgElement.dataset.loaded = "false";
                     console.warn('[ImageRetry] 프록시 이미지 로드에 실패했습니다:', imgElement);
-                } else {                    
+                } else {
                     if (exists && !retrySet.has(getPureUrl(imgElement.src))) {
                         imgElement.dataset.retryCount = ++retryCount;
                         console.log(`[ImageRetry] 이미지 재시도 대기열에 추가 (${retryCount}회차): `, imgElement);
                         enqueueFailedImage(imgElement, reason);
-                    }else if(!exists && reason !== 'error' ){
+                    } else if (!exists && reason !== 'error') {
                         console.log(`[ImageRetry] 이미지 로드 실패: `, checkResult.result, imgElement);
                         imgElement.dataset.loaded = "false";
                     }
@@ -986,6 +1041,7 @@
         if (!img || !img.isConnected) return false;
         if (img.dataset.isFixing) return false;
         if (img.closest('.hiddenbox')) return false;
+        if (img.closest('.viewer-container')) return false;
         if (img.closest('div.preview-parent section.preview div.preview-container figure.figure')) return false;
 
 
@@ -1125,7 +1181,7 @@
     }
 
     function isBadLink(url) {
-        const cleanUrl = getPureUrl(url);        
+        const cleanUrl = getPureUrl(url);
         return GM_getValue(BAD_URL_PREFIX + cleanUrl) !== undefined;
     }
 
