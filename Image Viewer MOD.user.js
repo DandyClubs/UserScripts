@@ -1005,8 +1005,6 @@ function GetOnline(details) {
 
 async function getURLFromPage(linkData, extractor, requestDetails) {
 
-    const urlObj = new URL(linkData.url);    
-
     // 이미 점검 중으로 등록된 호스트라면 요청 없이 즉시 스킵
     if (extractor.status === 'offline') {
         console.warn(`[Image Viewer] Skipped: ${extractor.id} is offline.`);
@@ -1055,7 +1053,7 @@ async function getURLFromPage(linkData, extractor, requestDetails) {
     let url = match ? (match.groups ? match.groups.url : match[1]) : null;
 
     if (!url) {
-        console.warn(`[Image Viewer] ${response.status}, ${extractor.id}`);
+        console.warn(`[Image Viewer] ${response}, ${extractor.id}`);
         console.warn(`[Image Viewer] Failed to get URL from page source: ${linkData.url}`);
         return null;
     }
@@ -1307,11 +1305,14 @@ function collectImageLinks(root, processedClass = 'ivChecked') {
             if (!link) return;
 
             // 1) Unwrap base64 redirect links
-            const m = link.href.match(/redirect\.php\?url=(.*)/);
+            const m = link.href.match(/redirect\.php\?url=(.*)/i);
             if (m) {
                 link.href = decodeURIComponent(m[1]).replace(/\&ver.*/, '');
             }
-
+            const link2you = link.href.match(/https?:\/\/link2you\.ru\/\d+\/(http.+)/i);
+            if (link2you) {
+                link.href = decodeURIComponent(link2you[1]).replace(/\&ver.*/, '');
+            }
 
             // 2) Force HTTPS on known hosts
             ['fastpic', 'imagebam'].forEach(host => {
@@ -1361,8 +1362,8 @@ function enqueueFullSizeIfNeeded(link, img) {
     };
 
     image.getSize(img)
-    .then(enqueueIfEligible)
-    .catch(error => console.error(error));
+        .then(enqueueIfEligible)
+        .catch(error => console.error(error));
 
 }
 
