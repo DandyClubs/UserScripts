@@ -607,8 +607,7 @@ function retryOfflineImages(extractor) {
     }
 }
 
-function retryUnknownOfflineImages(extractorId) {
-    console.log(`retryUnknownOfflineImages`);
+function retryUnknownOfflineImages(extractorId) {    
     if (
         activeExtractorWorkerCounts.has(extractorId) ||
         getFullSizeQueue.items.some(link => link.dataset.ivHost === extractorId) ||
@@ -759,19 +758,17 @@ async function processFullSizeLink(linkElement, rootDomain) {
         } else {
             activeWorkerCounts.set(rootDomain, activeCount - 1);
         }
-        const extractorId = linkElement.dataset.ivHost;
-        let isLastExtractorWorker = false;
+        const extractorId = linkElement.dataset.ivHost;        
         if (extractorId) {
             const activeExtractorCount = activeExtractorWorkerCounts.get(extractorId);
             if (activeExtractorCount <= 1) {
                 activeExtractorWorkerCounts.delete(extractorId);
-                isLastExtractorWorker = true;
+                if (offlineImageLinks.has(extractorId)) retryUnknownOfflineImages(extractorId);
             } else {
                 activeExtractorWorkerCounts.set(extractorId, activeExtractorCount - 1);
             }
         }
-        getFullSizeManagement();
-        if (extractorId && isLastExtractorWorker) retryUnknownOfflineImages(extractorId);
+        getFullSizeManagement();        
     }
 }
 
@@ -1052,7 +1049,7 @@ async function getURLFromPage(linkData, extractor, requestDetails, redirectDepth
         return null;
     }
 
-    const response = await getPageResponse({ url: linkData.url, ...requestDetails });    
+    const response = await getPageResponse({ url: linkData.url, ...requestDetails });
     const html = response.responseText;
 
     if (response.status >= 500) {
@@ -1118,11 +1115,11 @@ async function getURLFromPage(linkData, extractor, requestDetails, redirectDepth
 
     if (!url) {
         console.debug('[Image Viewer] response check', {
-        requestedUrl: linkData.url,
-        finalUrl: response.finalUrl,
-        status: response.status,
-        bodyStart: response.responseText,
-    });
+            requestedUrl: linkData.url,
+            finalUrl: response.finalUrl,
+            status: response.status,
+            bodyStart: response.responseText,
+        });
         console.warn(`[Image Viewer] Failed to get URL from page source: ${linkData.url}`);
         return null;
     }
