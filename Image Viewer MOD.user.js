@@ -101,6 +101,7 @@ const siteModules = [
         status: 'unknown',
         linkRegExp: /fastpic\.(?:ru|org)\/view/,
         imageURLRegExp: /(?<url>https?:\/\/i\d+\.fastpic\.org\/big\/[^"'\s]+?\.(?:jpg|jpeg|png|gif)\?md5=[^"'\s&]+&(amp;)?expires=\d+[^"'\s]*)/i,
+        redirectURLRegExp: /<a\b[^>]*href=["'](?<url>[^"']+)["'][^>]*>\s*Continue to image\s*<\/a>/i,
         getURL: (link, extractor) => { // 익명 함수로 변경
             const headers = {
                 "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
@@ -117,6 +118,7 @@ const siteModules = [
         status: 'unknown',
         linkRegExp: /fastpic\.(?:ru|org)\/big/,
         imageURLRegExp: /(?<url>https?:\/\/i\d+\.fastpic\.org\/big\/[^"'\s]+?\.(?:jpg|jpeg|png|gif)\?md5=[^"'\s&]+&(amp;)?expires=\d+[^"'\s]*)/i,
+        redirectURLRegExp: /<a\b[^>]*href=["'](?<url>[^"']+)["'][^>]*>\s*Continue to image\s*<\/a>/i,
         async getURL(link) {
             const URL_PARTS_REGEXP = /i(\d+).+\.(ru|org)\/big(\/\d+\/\d+\/).+\/([^\/]+)$/;
             const [, index, domain, date, filename] = URL_PARTS_REGEXP.exec(link.url) || [];
@@ -567,11 +569,14 @@ const areadyElements = new Set(); // 이미 구한 원본 이미지 URL 캐시
 const completedImageURLs = new Map(); // getFullSizeURL 작업 완료.
 const processingImageURLs = new Map(); // 현재 처리 중인 작업의 Promise. 같은 링크가 다시 들어오면 새 작업 대신 기존 작업을 기다림
 const offlineImageLinks = new Map();
+const retryingOfflineExtractors = new Set();
 
 const TASK_TIMEOUT_MS = 60000;
 const MAX_FULL_SIZE_RETRIES = 3;
 const processCount = 8;
 const activeWorkerCounts = new Map();
+const activeExtractorWorkerCounts = new Map();
+const retriedUnknownOfflineExtractors = new Set();
 let isSpawning = false;
 
 function rememberOfflineImage(link) {
@@ -584,21 +589,38 @@ function rememberOfflineImage(link) {
     offlineImageLinks.get(extractorId).add(link);
 }
 
-let retryOffline = false;
-
 function retryOfflineImages(extractor) {
     const links = offlineImageLinks.get(extractor.id);
     if (!links) return;
-    retryOffline = true;
+    retryingOfflineExtractors.add(extractor.id);
     offlineImageLinks.delete(extractor.id);
-    for (const link of links) {
-        if (!link.isConnected) continue;
-        areadyElements.delete(link.href);
-        image.markAsAvailable(link);
-        const img = link.querySelector('img');
-        if (img) enqueueFullSizeIfNeeded(link, img);
+    try {
+        for (const link of links) {
+            if (!link.isConnected) continue;
+            areadyElements.delete(link.href);
+            image.markAsAvailable(link);
+            const img = link.querySelector('img');
+            if (img) enqueueFullSizeIfNeeded(link, img);
+        }
+    } finally {
+        retryingOfflineExtractors.delete(extractor.id);
     }
-    retryOffline = false;
+}
+
+function retryUnknownOfflineImages(extractorId) {
+    console.log(`retryUnknownOfflineImages`);
+    if (
+        activeExtractorWorkerCounts.has(extractorId) ||
+        getFullSizeQueue.items.some(link => link.dataset.ivHost === extractorId) ||
+        retriedUnknownOfflineExtractors.has(extractorId) ||
+        !offlineImageLinks.has(extractorId)
+    ) return;
+
+    const extractor = urlExtractor.getExtractorByHost(extractorId);
+    if (extractor && extractor.status === 'unknown') {
+        retriedUnknownOfflineExtractors.add(extractorId);
+        retryOfflineImages(extractor);
+    }
 }
 
 
@@ -633,6 +655,13 @@ function getFullSizeManagement() {
 
             const rootDomain = extractRootDomain(linkElement.href);
             activeWorkerCounts.set(rootDomain, (activeWorkerCounts.get(rootDomain) || 0) + 1);
+            const extractorId = linkElement.dataset.ivHost;
+            if (extractorId) {
+                activeExtractorWorkerCounts.set(
+                    extractorId,
+                    (activeExtractorWorkerCounts.get(extractorId) || 0) + 1
+                );
+            }
             processFullSizeLink(linkElement, rootDomain);
         }
     } finally {
@@ -730,7 +759,19 @@ async function processFullSizeLink(linkElement, rootDomain) {
         } else {
             activeWorkerCounts.set(rootDomain, activeCount - 1);
         }
+        const extractorId = linkElement.dataset.ivHost;
+        let isLastExtractorWorker = false;
+        if (extractorId) {
+            const activeExtractorCount = activeExtractorWorkerCounts.get(extractorId);
+            if (activeExtractorCount <= 1) {
+                activeExtractorWorkerCounts.delete(extractorId);
+                isLastExtractorWorker = true;
+            } else {
+                activeExtractorWorkerCounts.set(extractorId, activeExtractorCount - 1);
+            }
+        }
         getFullSizeManagement();
+        if (extractorId && isLastExtractorWorker) retryUnknownOfflineImages(extractorId);
     }
 }
 
@@ -1003,7 +1044,7 @@ function GetOnline(details) {
     });
 }
 
-async function getURLFromPage(linkData, extractor, requestDetails) {
+async function getURLFromPage(linkData, extractor, requestDetails, redirectDepth = 0) {
 
     // 이미 점검 중으로 등록된 호스트라면 요청 없이 즉시 스킵
     if (extractor.status === 'offline') {
@@ -1011,7 +1052,7 @@ async function getURLFromPage(linkData, extractor, requestDetails) {
         return null;
     }
 
-    const response = await getPageResponse({ url: linkData.url, ...requestDetails });
+    const response = await getPageResponse({ url: linkData.url, ...requestDetails });    
     const html = response.responseText;
 
     if (response.status >= 500) {
@@ -1054,12 +1095,34 @@ async function getURLFromPage(linkData, extractor, requestDetails) {
         }
     }
 
+    const redirectMatch = extractor.redirectURLRegExp?.exec(html);
+    if (redirectMatch) {
+        if (redirectDepth >= 1) {
+            console.warn(`[Image Viewer] Too many intermediate pages: ${linkData.url}`);
+            return null;
+        }
+
+        const redirectURL = redirectMatch.groups ? redirectMatch.groups.url : redirectMatch[1];
+        if (!redirectURL) {
+            console.warn(`[Image Viewer] Failed to get continuation URL: ${linkData.url}`);
+            return null;
+        }
+
+        const nextURL = new URL(redirectURL.replace(/&amp;/g, '&'), response.finalUrl || linkData.url).href;
+        return getURLFromPage({ ...linkData, url: nextURL }, extractor, requestDetails, redirectDepth + 1);
+    }
+
     // 정규식 추출
     const match = extractor.imageURLRegExp?.exec(html);
     let url = match ? (match.groups ? match.groups.url : match[1]) : null;
 
     if (!url) {
-        console.warn(`[Image Viewer] ${extractor.id}`, response);
+        console.debug('[Image Viewer] response check', {
+        requestedUrl: linkData.url,
+        finalUrl: response.finalUrl,
+        status: response.status,
+        bodyStart: response.responseText,
+    });
         console.warn(`[Image Viewer] Failed to get URL from page source: ${linkData.url}`);
         return null;
     }
@@ -1461,8 +1524,8 @@ function ImageBigSize(image) {
 function ImageExists(image) {
     const W = image.naturalWidth;
     const H = image.naturalHeight;
-    if(image.dataset.loaded === "false") return false;
-    else if(W === 0 && H === 0) return false;
+    if (image.dataset.loaded === "false") return false;
+    else if (W === 0 && H === 0) return false;
 
     const RootDomain = extractRootDomain(image.src);
 
@@ -1559,7 +1622,7 @@ const image = {
 
         if (extractor && extractor.status !== 'online') {
             extractor.status = 'online';
-            if (offlineImageLinks.get(extractor.id) && !retryOffline) {
+            if (offlineImageLinks.get(extractor.id) && !retryingOfflineExtractors.has(extractor.id)) {
                 console.log(`Retry Offline Images`);
                 retryOfflineImages(extractor);
             }
