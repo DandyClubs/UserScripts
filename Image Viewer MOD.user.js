@@ -1005,8 +1005,7 @@ function GetOnline(details) {
 
 async function getURLFromPage(linkData, extractor, requestDetails) {
 
-    const urlObj = new URL(linkData.url);
-    const host = urlObj.hostname;
+    const urlObj = new URL(linkData.url);    
 
     // 이미 점검 중으로 등록된 호스트라면 요청 없이 즉시 스킵
     if (extractor.status === 'offline') {
@@ -1056,6 +1055,7 @@ async function getURLFromPage(linkData, extractor, requestDetails) {
     let url = match ? (match.groups ? match.groups.url : match[1]) : null;
 
     if (!url) {
+        console.warn(`[Image Viewer] ${response.status}, ${extractor.id}`);
         console.warn(`[Image Viewer] Failed to get URL from page source: ${linkData.url}`);
         return null;
     }
