@@ -14,7 +14,7 @@
 // @exclude      https://www.google.com/search*
 // @exclude      https://challenges.cloudflare.com/*
 // @connect      *
-// @run-at       document-end
+// @run-at       document-body
 // @grant        GM_xmlhttpRequest
 // @grant        GM_openInTab
 // @grant		 GM_addStyle
@@ -607,7 +607,7 @@ function retryOfflineImages(extractor) {
     }
 }
 
-function retryUnknownOfflineImages(extractorId) {    
+function retryUnknownOfflineImages(extractorId) {
     if (
         activeExtractorWorkerCounts.has(extractorId) ||
         getFullSizeQueue.items.some(link => link.dataset.ivHost === extractorId) ||
@@ -758,7 +758,7 @@ async function processFullSizeLink(linkElement, rootDomain) {
         } else {
             activeWorkerCounts.set(rootDomain, activeCount - 1);
         }
-        const extractorId = linkElement.dataset.ivHost;        
+        const extractorId = linkElement.dataset.ivHost;
         if (extractorId) {
             const activeExtractorCount = activeExtractorWorkerCounts.get(extractorId);
             if (activeExtractorCount <= 1) {
@@ -768,7 +768,7 @@ async function processFullSizeLink(linkElement, rootDomain) {
                 activeExtractorWorkerCounts.set(extractorId, activeExtractorCount - 1);
             }
         }
-        getFullSizeManagement();        
+        getFullSizeManagement();
     }
 }
 
@@ -1353,7 +1353,37 @@ const linkCommonClasses = [
     //'iv-icon--size-button',
 ];
 
+function mixedContentUpGrade(node) {
+    const upgradeUrl = url => {
+        ['fastpic', 'imagebam'].forEach(host => {
+            if (new RegExp(`^http://(?:[^./:?#]+\\.)*${host}(?:[.:/?#]|$)`, 'i').test(url)) {
+                url = url.replace(/^http:/, 'https:');
+            }
+        });
+        return url;
+    };
 
+    const links = Array.from(node.querySelectorAll('a'));
+
+    for (const item of links) {
+        const m = item.href.match(/redirect\.php\?url=(.*)/i);
+        if (m) {
+            item.href = decodeURIComponent(m[1]).replace(/\&ver.*/, '');
+        }
+        const link2you = item.href.match(/https?:\/\/link2you\.ru\/\d+\/(http.+)/i);
+        if (link2you) {
+            item.href = decodeURIComponent(link2you[1]).replace(/\&ver.*/, '');
+        }
+
+        item.href = upgradeUrl(item.href);
+    }
+
+    const images = Array.from(node.querySelectorAll('img'));
+
+    for (const image of images) {
+        image.src = upgradeUrl(image.src);
+    }
+}
 
 /**
  * Returns an array of { link, img, thumbnailUrl } for every candidate image
@@ -1362,7 +1392,7 @@ const linkCommonClasses = [
 function collectImageLinks(root, processedClass = 'ivChecked') {
     const items = [];
 
-    root.querySelectorAll(`a:not(.${processedClass}) > img:not(.Error), a:not(.${processedClass}) > * > img:not(.Error)`)
+    root.querySelectorAll(`a:not(.${processedClass}) > img, a:not(.${processedClass}) > * > img`)
         .forEach(img => {
             if (img.matches('.ClickAbleItem')) return;
             if (img.closest('.post-content')) return;
@@ -1370,28 +1400,6 @@ function collectImageLinks(root, processedClass = 'ivChecked') {
             const link = img.closest('a');
             if (!link) return;
 
-            // 1) Unwrap base64 redirect links
-            const m = link.href.match(/redirect\.php\?url=(.*)/i);
-            if (m) {
-                link.href = decodeURIComponent(m[1]).replace(/\&ver.*/, '');
-            }
-            const link2you = link.href.match(/https?:\/\/link2you\.ru\/\d+\/(http.+)/i);
-            if (link2you) {
-                link.href = decodeURIComponent(link2you[1]).replace(/\&ver.*/, '');
-            }
-
-            // 2) Force HTTPS on known hosts
-            ['fastpic', 'imagebam'].forEach(host => {
-                if (link.href.startsWith(`http://${host}`)) {
-                    link.href = link.href.replace(/^http:/, 'https:');
-                }
-                if (img.src.startsWith(`http://${host}`)) {
-                    img.src = img.src.replace(/^http:/, 'https:');
-                }
-            });
-
-
-            // 3) Resolve a “real” thumbnail URL:
             let thumb = img.src;
             if (thumb.startsWith('data:image') ||
                 link.href && thumb && extractRootDomain(thumb) !== extractRootDomain(link.href)) {
@@ -1760,12 +1768,30 @@ const image = {
 const mutCallback = (mutationsList) => {
 
     const addSet = new Set();
+    const mixedSet = new Set();
     for (const { addedNodes } of mutationsList) {
         for (const node of addedNodes) {
             if (!(node instanceof HTMLElement)) continue;
             const skip = node.closest('div.viewer-container');
 
             if (skip) continue;
+
+            if (node.tagName === 'IMG') {
+                const P = node.closest('div, section, article') || node.parentElement?.parentElement;
+                if (P && P.nodeName !== 'BODY') {
+                    mixedSet.add(P);
+                }
+            } else if (node.tagName === 'A') {
+                const P = node.closest('div, section, article') || node.parentElement?.parentElement;
+                if (P && P.nodeName !== 'BODY') {
+                    mixedSet.add(P);
+                }
+            } else if (node.querySelector('a, img')) {
+                const P = node.closest('div, section, article') || node.parentElement;
+                if (P && P.nodeName !== 'BODY') {
+                    mixedSet.add(P);
+                }
+            }
 
             let imgs = [];
 
@@ -1775,7 +1801,7 @@ const mutCallback = (mutationsList) => {
             }
             // 2️⃣ node 안에 img 포함
             else {
-                imgs = node.querySelectorAll?.('a img:not(.Error)') || [];
+                imgs = node.querySelectorAll?.('a img') || [];
             }
 
             for (const img of imgs) {
@@ -1793,6 +1819,11 @@ const mutCallback = (mutationsList) => {
             }
         }
     }
+
+    for (const node of mixedSet) {
+        mixedContentUpGrade(node);
+    }
+
     if (addSet.size) {
         for (const el of addSet) {
             queue.enqueue(el);
@@ -1809,35 +1840,10 @@ function sleep(ms) {
     return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-window.addEventListener("load", () => {
-    const viewerCss = GM_getResourceText("VIEWER_CSS");
-    AddStyles(viewerCss, 'ViewerCSS');
-    Start();
-}, { once: true });
 
+document.addEventListener("DOMContentLoaded", () => {
 
-async function convertImages(list) {
-    await Promise.all(list.map(async (el) => {
-        try {
-            const blobSrc = await image.loadAsBlob(el.src);
-            el.src = blobSrc;
-        } catch (e) {
-            console.warn('이미지 실패:', el.src);
-        }
-    }));
-}
-
-async function Start() {
-    startTime = performance.now();
-    let ImageLinks = [];
-
-    /*
-    const falenoImages = document.querySelectorAll('img[src*="faleno.jp/top/wp-content/uploads/"]');
-
-    Array.from(falenoImages).forEach(async (el) => {
-        convertImages([el]);
-    });
-    */
+    mixedContentUpGrade(document);
 
     if (/javarchive\.com\/.*\.html/.test(PageURL)) {
         let Links = document.querySelectorAll('a[href*="https://pixhost.to/show"]');
@@ -1902,6 +1908,39 @@ async function Start() {
             });
         }
     }
+
+
+}, { once: true });
+
+window.addEventListener("load", () => {
+    const viewerCss = GM_getResourceText("VIEWER_CSS");
+    AddStyles(viewerCss, 'ViewerCSS');
+    Start();
+}, { once: true });
+
+
+async function convertImages(list) {
+    await Promise.all(list.map(async (el) => {
+        try {
+            const blobSrc = await image.loadAsBlob(el.src);
+            el.src = blobSrc;
+        } catch (e) {
+            console.warn('이미지 실패:', el.src);
+        }
+    }));
+}
+
+async function Start() {
+    startTime = performance.now();
+
+    /*
+    const falenoImages = document.querySelectorAll('img[src*="faleno.jp/top/wp-content/uploads/"]');
+
+    Array.from(falenoImages).forEach(async (el) => {
+        convertImages([el]);
+    });
+    */
+
 
     let Ex = [];
     if (/(rutracker\.org|pornolab\.net|trupornolabs.org)/.test(PageURL)) {
