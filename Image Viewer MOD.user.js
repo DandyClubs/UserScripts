@@ -1363,7 +1363,7 @@ function mixedContentUpGrade(node) {
         return url;
     };
 
-    const links = Array.from(node.querySelectorAll('a'));
+    const links = Array.from(node.querySelectorAll('a[href*="/redirect.php?url"], a[href*="imagebam"], a[href*="fastpic"]'));    
 
     for (const item of links) {
         const m = item.href.match(/redirect\.php\?url=(.*)/i);
@@ -1378,7 +1378,7 @@ function mixedContentUpGrade(node) {
         item.href = upgradeUrl(item.href);
     }
 
-    const images = Array.from(node.querySelectorAll('img'));
+    const images = Array.from(node.querySelectorAll('img[src*="imagebam"], img[src*="fastpic"]'));
 
     for (const image of images) {
         image.src = upgradeUrl(image.src);
