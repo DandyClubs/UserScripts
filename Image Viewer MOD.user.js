@@ -14,7 +14,7 @@
 // @exclude      https://www.google.com/search*
 // @exclude      https://challenges.cloudflare.com/*
 // @connect      *
-// @run-at       document-body
+// @run-at       document-end
 // @grant        GM_xmlhttpRequest
 // @grant        GM_openInTab
 // @grant		 GM_addStyle
