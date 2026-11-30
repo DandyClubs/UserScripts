@@ -1776,17 +1776,17 @@ const mutCallback = (mutationsList) => {
 
             if (skip) continue;
 
-            if (node.tagName === 'IMG') {
+            if (node.tagName === 'IMG' && /imagebam|fastpic/i.test(node.src)) {
                 const P = node.closest('div, section, article') || node.parentElement?.parentElement;
                 if (P && P.nodeName !== 'BODY') {
                     mixedSet.add(P);
                 }
-            } else if (node.tagName === 'A') {
+            } else if (node.tagName === 'A' && /redirect\.php\?url|imagebam|fastpic/i.test(node.href)) {
                 const P = node.closest('div, section, article') || node.parentElement?.parentElement;
                 if (P && P.nodeName !== 'BODY') {
                     mixedSet.add(P);
                 }
-            } else if (node.querySelector('a, img')) {
+            } else if (node.querySelector('a[href*="/redirect.php?url"], a[href*="imagebam"], a[href*="fastpic"], img[src*="imagebam"], img[src*="fastpic"]')) {
                 const P = node.closest('div, section, article') || node.parentElement;
                 if (P && P.nodeName !== 'BODY') {
                     mixedSet.add(P);
