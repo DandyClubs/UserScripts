@@ -72,9 +72,16 @@
     const decodeQueue = new Queue();
     let isDecoding = false;
 
+    function imageDimensions(img) {
+        return img.naturalWidth > 1 && img.naturalHeight > 1;
+    }
+
     function enqueueDecode(img) {
         return new Promise((resolve) => {
             if (!img || !img.isConnected) {
+                return resolve(false);
+            }
+            if (img.complete && !imageDimensions(img)) {
                 return resolve(false);
             }
             const targetSrc = img.src;
@@ -159,9 +166,10 @@
                         }, DECODE_TIMEOUT);
                     });
 
-                    resolve(await Promise.race([decodePromise, timeoutPromise]));
+                    const decoded = await Promise.race([decodePromise, timeoutPromise]);
+                    resolve(decoded && imageDimensions(img));
                 } else {
-                    resolve(true);
+                    resolve(imageDimensions(img));
                 }
             } catch (err) {
                 const elapsedMs = Math.round(performance.now() - startTime);
@@ -218,7 +226,7 @@
             }
 
             // 이미 브라우저에 로드된 상태라면 네트워크 타이머 없이 바로 디코드 큐로 진입
-            if (img.complete && img.naturalWidth > 0) {
+            if (img.complete && imageDimensions(img)) {
                 enqueueDecode(img).then((ok) => {
                     if (ok) {
                         img.dataset.loaded = "true";
@@ -277,6 +285,7 @@
                 finished = true;
                 cleanup();
                 enqueueDecode(img).then((ok) => {
+                    //console.log(`[ImageRetry] decode 결과: ${ok} => ${img.src}: ${img.complete}`, img, `${img.naturalWidth} x ${img.naturalHeight}`);
                     if (ok) {
                         img.dataset.loaded = "true";
                         resolve('loaded');
@@ -294,16 +303,16 @@
                 if (fallbackTimer) clearTimeout(fallbackTimer);
                 img.src = fallbackSrc;
                 // 이미 캐시되어 있거나 즉시 실패한 상태일 수 있으므로 확인
-                if (img.complete && img.naturalWidth > 0) {
+                if (img.complete && imageDimensions(img)) {
                     finishLoaded();
-                } else if (img.complete && img.naturalWidth === 0) {
+                } else if (img.complete && !imageDimensions(img)) {
                     finish('error');
                 }
             }
 
             function onLoad() {
                 // 혹시 늦게 도착한 이전 요청의 load 이벤트가 새 fallbackSrc와 꼬이지 않도록 확인
-                if (img.complete && img.naturalWidth > 0) {
+                if (img.complete && imageDimensions(img)) {
                     finishLoaded();
                 }
             }
@@ -325,7 +334,7 @@
             img.addEventListener('error', onError);
 
             // 원본이 이미 깨진 상태로 완료된 경우 즉시 전환
-            if (img.complete && img.naturalWidth === 0) {
+            if (img.complete && !imageDimensions(img)) {
                 onError();
             }
         });
