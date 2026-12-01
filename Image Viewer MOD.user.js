@@ -1532,9 +1532,14 @@ function ImageExists(image) {
     const W = image.naturalWidth;
     const H = image.naturalHeight;
 
-    if (image.dataset.loaded === "false") return false;
-    else if (W <= 1 && H <= 1) return false;
-    
+    if (image.dataset.loaded === "false" || (W <= 1 && H <= 1)) {
+        const link = image.closest('a');
+        link.classList.remove('ViewerGallery');
+        //viewer.update()
+        ViewerList.delete(link);
+        viewerUpdate();
+        return false;
+    }
 
     const RootDomain = extractRootDomain(image.src);
 
