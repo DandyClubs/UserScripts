@@ -197,6 +197,9 @@
     };
 
     async function waitForImage(img, timeout) {
+        if (!img || !img.isConnected) {
+            return 'skipped';
+        }
         return new Promise((resolve) => {
             const currentSrc = img.getAttribute('src');
 
@@ -220,6 +223,7 @@
                         resolve('loaded');
                     } else {
                         console.warn('[ImageRetry] decode 실패 → 깨진 이미지 감지:', img.src);
+                        console.log(`[ImageRetry] decode 결과: corrupted => ${img.src}: ${img.complete}`, img, `${img.naturalWidth} x ${img.naturalHeight}`);
                         resolve('corrupted');
                     }
                 });
@@ -276,6 +280,7 @@
                         resolve('loaded');
                     } else {
                         console.warn('[ImageRetry] decode 실패 (onLoad 이후):', img, img.src);
+                        console.log(`[ImageRetry] decode 결과: corrupted => ${img.src}: ${img.complete}`, img, `${img.naturalWidth} x ${img.naturalHeight}`);
                         resolve('corrupted');
                     }
                 });
@@ -349,8 +354,9 @@
     async function runLazyWorker(img, domain) {
         try {
             if (img && img.isConnected) {
-                const result = await waitForImage(img, LOAD_TIMEOUT);
+                const result = await waitForImage(img, LOAD_TIMEOUT);                
                 if (result === 'error' || result === 'corrupted' || result === 'timeout') {
+                    console.log(`[ImageRetry] 이미지 로딩 결과: ${result} => ${img.src}`, img);
                     const originalSrc = appliedCachedProxyUrls.get(img);
                     if (originalSrc) {
                         appliedCachedProxyUrls.delete(img);
@@ -360,6 +366,8 @@
                     if (!retrySet.has(getPureUrl(img.src))) {
                         enqueueFailedImage(img, result);
                     }
+                } else if (result === 'skipped') {
+                    console.log(`[ImageRetry] 이미지 로딩 결과: ${result} => ${img.src}`, img);                    
                 } else {
                     appliedCachedProxyUrls.delete(img);
                 }
