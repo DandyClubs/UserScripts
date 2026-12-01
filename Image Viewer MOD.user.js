@@ -587,6 +587,7 @@ function rememberOfflineImage(link) {
         offlineImageLinks.set(extractorId, new Set());
     }
     offlineImageLinks.get(extractorId).add(link);
+    link.dataset.status = 'remember';
 }
 
 function retryOfflineImages(extractor) {
@@ -598,7 +599,7 @@ function retryOfflineImages(extractor) {
         for (const link of links) {
             if (!link.isConnected) continue;
             areadyElements.delete(link.href);
-            image.markAsAvailable(link);
+            link.dataset.status = 'available';
             const img = link.querySelector('img');
             if (img) enqueueFullSizeIfNeeded(link, img);
         }
@@ -1514,13 +1515,13 @@ function ImageBigSize(image) {
     const W = image.naturalWidth;
     const H = image.naturalHeight;
 
-    if (W >= 800) {
+    if (W >= 600) {
         big = true;
     }
-    else if (W >= 600 && H >= 600) {
+    else if (W >= 500 && H >= 500) {
         big = true;
     }
-    else if (W >= 500 && H >= 700) {
+    else if (W >= 400 && H >= 600) {
         big = true;
     }
     return big;
