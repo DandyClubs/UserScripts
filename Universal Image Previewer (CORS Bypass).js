@@ -25,6 +25,7 @@
     height: auto;
     display: block;
     border-radius: 5px;
+    cursor: zoom-in;
 }
 
 .image-masonry img {
@@ -43,13 +44,16 @@
     cursor: zoom-out;
     text-align: center;
     padding: 20px 0;
+    align-items: center;
+    justify-content: center;
 }
 
 #img-zoom-container img {
     display: inline-block;
     vertical-align: middle;
-    max-width: 95%;
-    height: auto !important;
+    max-width: 95vw;
+    max-height: 95vh;
+    height: auto !important;    
     box-shadow: 0 0 30px rgba(0,0,0,0.5);
     border-radius: 5px;
     cursor: zoom-out;
@@ -497,7 +501,7 @@ body.modal-open {
 
         e.preventDefault();
         zoomImg.src = clickedImg.src;
-        zoomContainer.style.display = 'block';
+        zoomContainer.style.display = 'flex';
         document.body.classList.add('modal-open');
         zoomContainer.scrollTop = 0;
     });
