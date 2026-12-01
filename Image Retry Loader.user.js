@@ -296,8 +296,6 @@
                 fallbackImage = new Image();
                 fallbackImage.addEventListener('load', onFallbackLoad);
                 fallbackImage.addEventListener('error', onFallbackError);
-                if (img.crossOrigin) fallbackImage.crossOrigin = img.crossOrigin;
-                if (img.referrerPolicy) fallbackImage.referrerPolicy = img.referrerPolicy;
                 fallbackImage.src = fallbackSrc;
             }
 
