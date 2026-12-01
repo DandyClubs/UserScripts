@@ -2995,10 +2995,10 @@ async function SecondProcess() {
     // 5. AutoCopy 조건 검사
     //const SkipTitle = []; // 함수 내 scope 안전성을 위해 선언 추가
     if (/^((?!(sharepornlink|hpav\.tv|pornrips\.cc|naughtyblog)).)*$/.test(PageURL)) {
-        if (document.querySelector(".Minus")?.style.visibility === "hidden" && AutoCopy && JSON.parse(localStorage.getItem('AutoCopy'))) {           
+        if (document.querySelector(".Minus")?.style.visibility === "hidden" && AutoCopy && JSON.parse(localStorage.getItem('AutoCopy'))) {
             await CopyGo(SkipTitle);
         }
-    } else if (/naughtyblog/.test(PageURL) && AutoCopy && JSON.parse(localStorage.getItem('AutoCopy'))) {        
+    } else if (/naughtyblog/.test(PageURL) && AutoCopy && JSON.parse(localStorage.getItem('AutoCopy'))) {
         await CopyGo(SkipTitle);
     }
 
@@ -3177,7 +3177,7 @@ function infoState(message) {
 
     let infoStateEl = document.querySelector('.infoState');
     if (!infoStateEl) {
-        LinkCopyCenterBox.insertAdjacentHTML('beforeend', '<div class="infoState"></div>');        
+        LinkCopyCenterBox.insertAdjacentHTML('beforeend', '<div class="infoState"></div>');
         const CopyStateFontSize = Number(((1 / (GetDPI / 1.5)) * 0.65 * (16 / DefaultFontSize)).toFixed(2));
         infoStateEl = document.querySelector('.infoState');
         infoStateEl.style.setProperty('font-size', `${CopyStateFontSize}rem`, 'important');
@@ -3214,7 +3214,7 @@ function CheckSkipTitle(rawTitle) {
         // Create or update CopyState div for status
         let copyStateEl = document.querySelector('.CopyState');
         if (!copyStateEl) {
-            LinkCopyCenterBox.insertAdjacentHTML('beforeend', '<div class="CopyState"></div>');            
+            LinkCopyCenterBox.insertAdjacentHTML('beforeend', '<div class="CopyState"></div>');
             const CopyStateFontSize = Number(((1 / (GetDPI / 1.5)) * 0.65 * (16 / DefaultFontSize)).toFixed(2));
             copyStateEl = document.querySelector('.CopyState');
             copyStateEl.style.setProperty('font-size', `${CopyStateFontSize}rem`, 'important');
@@ -3473,15 +3473,15 @@ async function CollectionLinks(DownloadArea) {
             return !(skipFileNameRegex.test(name) || skipFileNameRegex.test(a.textContent));
         });
 
-        /*
-    // 2c) Skip links whose children are images (unless they pass your emoji/class test)
+    /*
+// 2c) Skip links whose children are images (unless they pass your emoji/class test)
 
-    if (!/models-nudeteen\.org|girlscanner\.org|avtv\.|avav\.|avruby\.com/.test(PageURL)) {
-        links = links.filter(a =>
-            ![...a.children].some(img => img.tagName === 'IMG' && !MatchRegexElement(img, /emoji/, 'class'))
-        );
-    }
-        */
+if (!/models-nudeteen\.org|girlscanner\.org|avtv\.|avav\.|avruby\.com/.test(PageURL)) {
+    links = links.filter(a =>
+        ![...a.children].some(img => img.tagName === 'IMG' && !MatchRegexElement(img, /emoji/, 'class'))
+    );
+}
+    */
 
     // 2e) Additional site-specific tweaks (blogjav, javarchive, etc.)
     if (/blogjav/.test(RootDomain)) {
@@ -3740,9 +3740,9 @@ async function CheckDB(listTo, fromStep) {
     if (!document.querySelector('.CopyState')) {
         LinkCopyCenterBox.insertAdjacentHTML('beforeend', '<div class="CopyState"></div>');
     }
-    
+
     if (listTo.length === 0) {
-        console.warn('No links to check in CheckDB');        
+        console.warn('No links to check in CheckDB');
         infoState('Link is Empty');
 
         // Set flags indicating skip conditions
@@ -3912,7 +3912,7 @@ async function CopyLink() {
                             HQImage.classList.add('HQImage');
                             HQImage.href = finalCoverImage;
                             DownloadArea[0].appendChild(HQImage);
-                            console.log(`%c[규칙 기반 확정] ${code} → ${category} \n${testUrl}`, "color: #9E9E9E;");                            
+                            console.log(`%c[규칙 기반 확정] ${code} → ${category} \n${testUrl}`, "color: #9E9E9E;");
                         } else {
                             console.log(`%c[규칙 기반 실패] ${code} → ${category} \n${testUrl}`, "color: #FF5722;");
                             infoState(`${code} → ${category} 규칙 결과: 실패`);
