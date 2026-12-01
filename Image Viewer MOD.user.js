@@ -1106,6 +1106,7 @@ async function getURLFromPage(linkData, extractor, requestDetails, redirectDepth
         }
 
         const nextURL = new URL(redirectURL.replace(/&amp;/g, '&'), response.finalUrl || linkData.url).href;
+        console.log(`[Image Viewer] retry Direct: ${linkData.url} => ${nextURL}`)
         return getURLFromPage({ ...linkData, url: nextURL }, extractor, requestDetails, redirectDepth + 1);
     }
 
@@ -1539,6 +1540,7 @@ function ImageExists(image) {
         'pimpandhost.com': [{ w: 200, h: 200 }],
         'filesor.com': [{ w: 200, h: 200 }],
         'pixhost.to': [{ w: 257, h: 126 }],
+        'pixhost.cc': [{ w: 257, h: 126 }],
         'pixroute.com': [{ w: 350, h: 337 }],
         'imagevenue.com': [{ w: 150, h: 150 }, { w: 180, h: 150 }, { w: 240, h: 240 }],
         'imgclick.com': [{ w: 362, h: 70 }],

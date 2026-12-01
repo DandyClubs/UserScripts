@@ -707,7 +707,7 @@
                 return;
             }
 
-            const imgElementSrc = imgElement.src;
+            let imgElementSrc = imgElement.src;
 
             if (!imgElementSrc || imgElementSrc.startsWith('blob:') || imgElementSrc.startsWith('data:')) {
                 return;
@@ -720,6 +720,15 @@
             if (isProxyUrl(imgElementSrc)) {
                 workingProxy = imgElementSrc;
             }
+
+            if (/pixhost.cc/.test(imgElementSrc)) {
+                imgElement.src = imgElementSrc.replace('pixhost.cc', 'pixhost.to');
+                imgElementSrc = imgElement.src;
+            } else if (/pixhost.to/.test(imgElementSrc)) {
+                imgElement.src = imgElementSrc.replace('pixhost.to', 'pixhost.cc');
+                imgElementSrc = imgElement.src;
+            }
+
 
             let checkResult = imageCheckCache.get(imgElement);
 
