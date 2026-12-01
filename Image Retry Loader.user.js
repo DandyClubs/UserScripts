@@ -109,7 +109,7 @@
             }
 
             // 대기 중 src가 다른 값으로 변경된 경우 체크
-            const currentSrc = img.currentSrc || img.src;
+            const currentSrc = img.src;
             if (targetSrc && currentSrc && currentSrc !== targetSrc) {
                 console.warn('[ImageRetry] decode() 경고 - 대기 중 src 변경됨:', {
                     targetSrc,
@@ -128,7 +128,7 @@
                             const elapsedMs = Math.round(performance.now() - startTime);
                             console.warn('[ImageRetry] decode() 실패:', {
                                 targetSrc,
-                                currentSrc: img.currentSrc || img.src,
+                                currentSrc: img.src,
                                 elapsedMs,
                                 complete: img.complete,
                                 naturalWidth: img.naturalWidth,
@@ -146,7 +146,7 @@
                             const elapsedMs = Math.round(performance.now() - startTime);
                             console.warn('[ImageRetry] decode() 처리 타임아웃:', {
                                 targetSrc,
-                                currentSrc: img.currentSrc || img.src,
+                                currentSrc: img.src,
                                 timeoutMs: DECODE_TIMEOUT,
                                 elapsedMs,
                                 complete: img.complete,
@@ -165,7 +165,7 @@
                 const elapsedMs = Math.round(performance.now() - startTime);
                 console.warn('[ImageRetry] decode() 큐 처리 중 예외 발생:', {
                     targetSrc,
-                    currentSrc: img?.currentSrc || img?.src,
+                    currentSrc: img?.src,
                     elapsedMs,
                     errorName: err?.name,
                     errorMessage: err?.message,
@@ -226,22 +226,44 @@
                 return;
             }
 
-            // 네트워크 로딩 전용 타임아웃 타이머 설정
+            const originalSrc = img.src;
+            const fallbackSrc = originalSrc.replace(
+                /^(https?:\/\/(?:[^/?#]*\.)?pixhost)\.(to|cc)(?=[:/?#]|$)/i,
+                (_, host, tld) => `${host}.${tld.toLowerCase() === 'to' ? 'cc' : 'to'}`
+            );
+            const isPixhost = /pixhost\.(to|cc)/i.test(originalSrc) ? fallbackSrc !== originalSrc : false;
+            let fallbackImage = null;
+            let originalFailed = false;
+            let fallbackFailed = false;
+            let finished = false;
+
             const networkTimer = setTimeout(() => {
                 console.warn(`[ImageRetry] 네트워크 로딩 타임아웃: ${img.src}`);
-                cleanup();
-                resolve('timeout');
+                finish('timeout');
             }, timeout);
 
             function cleanup() {
                 clearTimeout(networkTimer);
                 img.removeEventListener('load', onLoad);
                 img.removeEventListener('error', onError);
+                if (fallbackImage) {
+                    fallbackImage.removeEventListener('load', onFallbackLoad);
+                    fallbackImage.removeEventListener('error', onFallbackError);
+                }
             }
 
-            function onLoad() {
-                cleanup(); // 네트워크 타이머 해제! 이제 디코딩 큐 대기 시간은 네트워크 타임아웃과 무관함
+            function finish(result) {
+                if (finished) return;
+                finished = true;
+                cleanup();
+                resolve(result);
+            }
 
+            function finishLoaded(useFallback = false) {
+                if (finished) return;
+                finished = true;
+                cleanup();
+                if (useFallback) img.src = fallbackSrc;
                 enqueueDecode(img).then((ok) => {
                     if (ok) {
                         //console.warn('[ImageRetry] decode 성공 (onLoad 이후):', img, img.src);
@@ -254,17 +276,45 @@
                 });
             }
 
+            function onLoad() {
+                finishLoaded();
+            }
+
             function onError() {
-                cleanup();
-                resolve('error');
+                if (!isPixhost) {
+                    finish('error');
+                    return;
+                }
+                originalFailed = true;
+                if (fallbackFailed) finish('error');
             }
 
             img.addEventListener('load', onLoad);
             img.addEventListener('error', onError);
+
+            if (isPixhost) {
+                fallbackImage = new Image();
+                fallbackImage.addEventListener('load', onFallbackLoad);
+                fallbackImage.addEventListener('error', onFallbackError);
+                if (img.crossOrigin) fallbackImage.crossOrigin = img.crossOrigin;
+                if (img.referrerPolicy) fallbackImage.referrerPolicy = img.referrerPolicy;
+                fallbackImage.src = fallbackSrc;
+            }
+
+            if (img.complete && img.naturalWidth === 0) onError();
+
+            function onFallbackLoad() {
+                finishLoaded(true);
+            }
+
+            function onFallbackError() {
+                fallbackFailed = true;
+                if (originalFailed) finish('error');
+            }
         });
     }
 
-    const CONCURRENCY = 5;
+    const CONCURRENCY = 4;
     const activeWorkersByDomain = new Map();
 
     function getImageDomain(img) {
@@ -707,7 +757,7 @@
                 return;
             }
 
-            let imgElementSrc = imgElement.src;
+            const imgElementSrc = imgElement.src;
 
             if (!imgElementSrc || imgElementSrc.startsWith('blob:') || imgElementSrc.startsWith('data:')) {
                 return;
@@ -720,15 +770,6 @@
             if (isProxyUrl(imgElementSrc)) {
                 workingProxy = imgElementSrc;
             }
-
-            if (/pixhost.cc/.test(imgElementSrc)) {
-                imgElement.src = imgElementSrc.replace('pixhost.cc', 'pixhost.to');
-                imgElementSrc = imgElement.src;
-            } else if (/pixhost.to/.test(imgElementSrc)) {
-                imgElement.src = imgElementSrc.replace('pixhost.to', 'pixhost.cc');
-                imgElementSrc = imgElement.src;
-            }
-
 
             let checkResult = imageCheckCache.get(imgElement);
 
