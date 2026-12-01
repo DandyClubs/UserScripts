@@ -84,7 +84,9 @@
                 targetSrc,
                 resolve
             });
-            processDecodeQueue();
+            if (!isDecoding) {
+                processDecodeQueue();
+            }
         });
     }
 
@@ -354,7 +356,7 @@
     async function runLazyWorker(img, domain) {
         try {
             if (img && img.isConnected) {
-                const result = await waitForImage(img, LOAD_TIMEOUT);                
+                const result = await waitForImage(img, LOAD_TIMEOUT);
                 if (result === 'error' || result === 'corrupted' || result === 'timeout') {
                     console.log(`[ImageRetry] 이미지 로딩 결과: ${result} => ${img.src}`, img);
                     const originalSrc = appliedCachedProxyUrls.get(img);
@@ -367,7 +369,7 @@
                         enqueueFailedImage(img, result);
                     }
                 } else if (result === 'skipped') {
-                    console.log(`[ImageRetry] 이미지 로딩 결과: ${result} => ${img.src}`, img);                    
+                    console.log(`[ImageRetry] 이미지 로딩 결과: ${result} => ${img.src}`, img);
                 } else {
                     appliedCachedProxyUrls.delete(img);
                 }

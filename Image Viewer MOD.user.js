@@ -1531,8 +1531,10 @@ function ImageBigSize(image) {
 function ImageExists(image) {
     const W = image.naturalWidth;
     const H = image.naturalHeight;
+
     if (image.dataset.loaded === "false") return false;
-    else if (W === 0 && H === 0) return false;
+    else if (W <= 1 && H <= 1) return false;
+    
 
     const RootDomain = extractRootDomain(image.src);
 
