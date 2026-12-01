@@ -3473,12 +3473,15 @@ async function CollectionLinks(DownloadArea) {
             return !(skipFileNameRegex.test(name) || skipFileNameRegex.test(a.textContent));
         });
 
+        /*
     // 2c) Skip links whose children are images (unless they pass your emoji/class test)
-    if (!/models-nudeteen\.org|girlscanner\.org|avtv\.|avav\./.test(PageURL)) {
+
+    if (!/models-nudeteen\.org|girlscanner\.org|avtv\.|avav\.|avruby\.com/.test(PageURL)) {
         links = links.filter(a =>
             ![...a.children].some(img => img.tagName === 'IMG' && !MatchRegexElement(img, /emoji/, 'class'))
         );
     }
+        */
 
     // 2e) Additional site-specific tweaks (blogjav, javarchive, etc.)
     if (/blogjav/.test(RootDomain)) {
