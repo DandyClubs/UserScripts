@@ -28,7 +28,7 @@
     // 재시도 간격 및 횟수
     const RETRY_INTERVAL = 10000;
     const MAX_RETRY_COUNT = 3;
-    const LOAD_TIMEOUT = 60000;
+    const LOAD_TIMEOUT = 30000;
     const DECODE_TIMEOUT = 30000; // 개별 디코딩 처리 타임아웃
     const PROXY_LOAD_TIMEOUT = 30000;
 
@@ -231,25 +231,32 @@
                 /^(https?:\/\/(?:[^/?#]*\.)?pixhost)\.(to|cc)(?=[:/?#]|$)/i,
                 (_, host, tld) => `${host}.${tld.toLowerCase() === 'to' ? 'cc' : 'to'}`
             );
-            const isPixhost = /pixhost\.(to|cc)/i.test(originalSrc) ? fallbackSrc !== originalSrc : false;
-            let fallbackImage = null;
-            let originalFailed = false;
-            let fallbackFailed = false;
+            const isPixhost = /pixhost\.(to|cc)/i.test(originalSrc) && fallbackSrc !== originalSrc;
+
+            const FALLBACK_DELAY_MS = 5000;
+            let switchedToFallback = false;
             let finished = false;
 
+            const totalTimeoutMs = isPixhost ? timeout + FALLBACK_DELAY_MS : timeout;
             const networkTimer = setTimeout(() => {
                 console.warn(`[ImageRetry] 네트워크 로딩 타임아웃: ${img.src}`);
                 finish('timeout');
-            }, timeout);
+            }, totalTimeoutMs);
+
+            const fallbackTimer = isPixhost
+                ? setTimeout(() => {
+                    if (!finished && !switchedToFallback) {
+                        console.warn(`[ImageRetry] 5초 내 무응답 → 대체 도메인 전환: ${fallbackSrc}`);
+                        switchToFallback();
+                    }
+                }, FALLBACK_DELAY_MS)
+                : null;
 
             function cleanup() {
                 clearTimeout(networkTimer);
+                if (fallbackTimer) clearTimeout(fallbackTimer);
                 img.removeEventListener('load', onLoad);
                 img.removeEventListener('error', onError);
-                if (fallbackImage) {
-                    fallbackImage.removeEventListener('load', onFallbackLoad);
-                    fallbackImage.removeEventListener('error', onFallbackError);
-                }
             }
 
             function finish(result) {
@@ -259,14 +266,12 @@
                 resolve(result);
             }
 
-            function finishLoaded(useFallback = false) {
+            function finishLoaded() {
                 if (finished) return;
                 finished = true;
                 cleanup();
-                if (useFallback) img.src = fallbackSrc;
                 enqueueDecode(img).then((ok) => {
                     if (ok) {
-                        //console.warn('[ImageRetry] decode 성공 (onLoad 이후):', img, img.src);
                         img.dataset.loaded = "true";
                         resolve('loaded');
                     } else {
@@ -276,8 +281,24 @@
                 });
             }
 
+            function switchToFallback() {
+                if (!isPixhost || switchedToFallback || finished) return;
+                switchedToFallback = true;
+                if (fallbackTimer) clearTimeout(fallbackTimer);
+                img.src = fallbackSrc;
+                // 이미 캐시되어 있거나 즉시 실패한 상태일 수 있으므로 확인
+                if (img.complete && img.naturalWidth > 0) {
+                    finishLoaded();
+                } else if (img.complete && img.naturalWidth === 0) {
+                    finish('error');
+                }
+            }
+
             function onLoad() {
-                finishLoaded();
+                // 혹시 늦게 도착한 이전 요청의 load 이벤트가 새 fallbackSrc와 꼬이지 않도록 확인
+                if (img.complete && img.naturalWidth > 0) {
+                    finishLoaded();
+                }
             }
 
             function onError() {
@@ -285,29 +306,20 @@
                     finish('error');
                     return;
                 }
-                originalFailed = true;
-                if (fallbackFailed) finish('error');
+                if (!switchedToFallback) {
+                    console.warn(`[ImageRetry] 원본 로드 실패 → 대체 도메인 즉시 전환: ${fallbackSrc}`);
+                    switchToFallback();
+                } else {
+                    finish('error');
+                }
             }
 
             img.addEventListener('load', onLoad);
             img.addEventListener('error', onError);
 
-            if (isPixhost) {
-                fallbackImage = new Image();
-                fallbackImage.addEventListener('load', onFallbackLoad);
-                fallbackImage.addEventListener('error', onFallbackError);
-                fallbackImage.src = fallbackSrc;
-            }
-
-            if (img.complete && img.naturalWidth === 0) onError();
-
-            function onFallbackLoad() {
-                finishLoaded(true);
-            }
-
-            function onFallbackError() {
-                fallbackFailed = true;
-                if (originalFailed) finish('error');
+            // 원본이 이미 깨진 상태로 완료된 경우 즉시 전환
+            if (img.complete && img.naturalWidth === 0) {
+                onError();
             }
         });
     }
