@@ -216,6 +216,7 @@
             img.removeAttribute('loading');
 
             if (!currentSrc || currentSrc === "" || img.src === window.location.href) {
+                console.warn('[ImageRetry] src가 비어있거나 잘못된 이미지:', img.src, img);
                 img.dataset.loaded = "false";
                 return resolve('skipped');
             }
@@ -1182,7 +1183,7 @@
         }
 
         if (isBadLink(rawSrc)) {
-            console.warn(`[Skip] 이미 404로 기록된 링크입니다: ${rawSrc}`);
+            console.warn(`[Skip] 이미 404로 기록된 링크입니다: ${rawSrc}`, img);
             img.dataset.loaded = "false";
             //img.style.display = 'none';
             return false;
@@ -1209,14 +1210,14 @@
                             img.src = workingProxy;
                             checkImageVisibility(img);
                         } else {
-                            console.warn('[ImageRetry] 도메인 프록시 후보에서 이미지 로드에 실패했습니다:', rawSrc);
+                            console.warn('[ImageRetry] 도메인 프록시 후보에서 이미지 로드에 실패했습니다:', rawSrc, img);
                             img.dataset.proxyTestFailed = 'true';
                             img.dataset.loaded = "false";
                         }
                     })
                     .catch(error => {
                         delete img.dataset.isProxyTesting;
-                        console.error('[ImageRetry] 도메인 프록시 테스트 실패:', rawSrc, error);
+                        console.error('[ImageRetry] 도메인 프록시 테스트 실패:', rawSrc, error, img);
                         img.dataset.proxyTestFailed = 'true';
                         img.dataset.loaded = "false";
                     });
