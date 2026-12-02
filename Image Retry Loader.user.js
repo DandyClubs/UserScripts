@@ -285,11 +285,13 @@
                 if (finished) return;
                 finished = true;
                 cleanup();
+                
                 if (!img || !img.isConnected) {
-                    console.warn('[ImageRetry] 이미지가 연결되지 않았습니다:', img);
+                    console.warn('[ImageRetry] finishLoaded: 이미지가 연결되지 않았습니다:', img);
                     resolve('skipped');
                     return;
                 }
+
                 enqueueDecode(img).then((ok) => {
                     //console.log(`[ImageRetry] decode 결과: ${ok} => ${img.src}: ${img.complete}`, img, `${img.naturalWidth} x ${img.naturalHeight}`);
                     if (ok) {
@@ -315,7 +317,12 @@
                 }
             }
 
-            function onLoad() {
+            function onLoad() {                
+                if (!img || !img.isConnected) {
+                    console.warn('[ImageRetry] onLoad: 이미지가 연결되지 않았습니다:', img);                    
+                    finish('skipped');
+                    return;
+                }
                 // 혹시 늦게 도착한 이전 요청의 load 이벤트가 새 fallbackSrc와 꼬이지 않도록 확인
                 if (img.complete && imageDimensions(img)) {
                     finishLoaded();
@@ -323,6 +330,11 @@
             }
 
             function onError() {
+                if (!img || !img.isConnected) {
+                    console.warn('[ImageRetry] onError: 이미지가 연결되지 않았습니다:', img);                    
+                    finish('skipped');
+                    return;
+                }
                 if (!isPixhost) {
                     finish('error');
                     return;
