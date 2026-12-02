@@ -62,6 +62,26 @@
             }
             return undefined;
         }
+        remove(item) {
+            let removed = false;
+            for (let index = this.front; index < this.rear; index++) {
+                if (this.items[index] === item) {
+                    delete this.items[index];
+                    removed = true;
+                }
+            }
+            while (this.front < this.rear && !Object.prototype.hasOwnProperty.call(this.items, this.front)) {
+                this.front++;
+            }
+            while (this.rear > this.front && !Object.prototype.hasOwnProperty.call(this.items, this.rear - 1)) {
+                this.rear--;
+            }
+            if (this.front === this.rear) {
+                this.front = 0;
+                this.rear = 0;
+            }
+            return removed;
+        }
         get size() { return this.rear - this.front; }
         isEmpty() { return this.size === 0; }
     }
@@ -977,10 +997,22 @@
         }
     }
 
-    // MutationObserver: 새로 생성된 노드 등록 시 바로 실행하는 대신 IntersectionObserver 등록
+    // MutationObserver: 새 이미지 등록 및 큐 대기 이미지 제거 감시
     const observer = new MutationObserver((mutationsList) => {
         for (const mutation of mutationsList) {
-            if (mutation.type === 'childList' && mutation.addedNodes.length > 0) {
+            if (mutation.type !== 'childList') continue;
+
+            mutation.removedNodes.forEach(node => {
+                if (node.nodeType !== Node.ELEMENT_NODE) return;
+                const imgs = node.tagName === 'IMG' ? [node] : [...node.querySelectorAll('img')];
+                imgs.forEach(img => {
+                    if (!img.isConnected && lazyImageQueue.remove(img)) {
+                        queuedLazyImages.delete(img);
+                    }
+                });
+            });
+
+            if (mutation.addedNodes.length > 0) {
                 mutation.addedNodes.forEach(node => {
                     if (node.nodeType === Node.ELEMENT_NODE) {
                         if (node.tagName === 'IMG') {
