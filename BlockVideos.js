@@ -10,6 +10,7 @@
 // @grant        GM_getValue
 // @grant        GM_registerMenuCommand
 // @run-at       document-start
+// @noframes
 // ==/UserScript==
 
 (function () {
@@ -396,6 +397,7 @@
                     row.className = 'tm-filter-manager-row';
 
                     const checkbox = document.createElement('input');
+                    checkbox.className = 'tm-filter-manager-checkbox';
                     checkbox.type = 'checkbox';
                     checkbox.checked = selectedFilters.has(filterId);
                     checkbox.setAttribute('aria-label', `${label} 필터 선택: ${value}`);
@@ -783,6 +785,16 @@
             height: 26px !important;
             box-sizing: border-box !important;
             border-bottom: 1px solid #34343a !important;
+        }
+        .tm-filter-manager-row > .tm-filter-manager-checkbox[type="checkbox"] {
+            display: block !important;
+            visibility: visible !important;
+            opacity: 1 !important;
+            appearance: auto !important;
+            width: 14px !important;
+            height: 14px !important;
+            margin: 0 !important;
+            cursor: pointer !important;
         }
         .tm-filter-manager-empty-row {
             height: 26px !important;
