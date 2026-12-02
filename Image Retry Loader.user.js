@@ -208,6 +208,7 @@
 
     async function waitForImage(img, timeout) {
         if (!img || !img.isConnected) {
+            console.warn('[ImageRetry] 이미지가 연결되지 않았습니다:', img);
             return 'skipped';
         }
         return new Promise((resolve) => {
@@ -232,9 +233,8 @@
                     if (ok) {
                         img.dataset.loaded = "true";
                         resolve('loaded');
-                    } else {
-                        console.warn('[ImageRetry] decode 실패 → 깨진 이미지 감지:', img.src);
-                        console.log(`[ImageRetry] decode 결과: corrupted => ${img.src}: ${img.complete}`, img, `${img.naturalWidth} x ${img.naturalHeight}`);
+                    } else {                        
+                        console.warn(`[ImageRetry] decode 결과: corrupted => ${img.src}: ${img.complete}`, img, `${img.naturalWidth} x ${img.naturalHeight}`);
                         resolve('corrupted');
                     }
                 });
@@ -285,14 +285,18 @@
                 if (finished) return;
                 finished = true;
                 cleanup();
+                if (!img || !img.isConnected) {
+                    console.warn('[ImageRetry] 이미지가 연결되지 않았습니다:', img);
+                    resolve('skipped');
+                    return;
+                }
                 enqueueDecode(img).then((ok) => {
                     //console.log(`[ImageRetry] decode 결과: ${ok} => ${img.src}: ${img.complete}`, img, `${img.naturalWidth} x ${img.naturalHeight}`);
                     if (ok) {
                         img.dataset.loaded = "true";
                         resolve('loaded');
-                    } else {
-                        console.warn('[ImageRetry] decode 실패 (onLoad 이후):', img, img.src);
-                        console.log(`[ImageRetry] decode 결과: corrupted => ${img.src}: ${img.complete}`, img, `${img.naturalWidth} x ${img.naturalHeight}`);
+                    } else {                        
+                        console.log(`[ImageRetry] decode 결과 (onLoad 이후): corrupted => ${img.src}: ${img.complete}`, img, `${img.naturalWidth} x ${img.naturalHeight}`);
                         resolve('corrupted');
                     }
                 });
