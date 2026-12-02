@@ -512,7 +512,7 @@ const WaitChangeLink = new RegExp('tma\\.cx\/', 'i');
 const LAST_TAGS_REGEX = /\s*\[[^\]]+\][^\[]*$/;
 const HexCode = /x([0-9A-Fa-f]{2})/g;   // xYY 타입
 
-const SkipFileName = /demosaic|\.UMR|iris2/;
+const SkipFileName = /demosaic|\.UMR|iris2|LTX/i;
 
 
 
@@ -943,7 +943,8 @@ const siteConfigs = [
                 DownloadArea = document.querySelectorAll('div#download, div#downloadhidden, div.DownloadArea');
 
                 //Extracting Text Before Each <br> and the Last Line
-                let EachTitle = getTextLinesWithIconTag('div.post-content-single p strong', 'br');
+                let EachTitle = getTextLinesWithIconTag('div.post-content-single p strong', 'br')                             
+                
                 console.log('EachTitle: ', EachTitle);
 
                 let MatchWeb, InfoCast, InfoAreaCast, SearchWebPoint, FirstMatchWeb, Released, ReleasedEn, Episode, SearchTitle, MatchCast;
@@ -4621,7 +4622,7 @@ function getTextLinesWithIconTag(selector, splitTag) {
         return [];
     }
 
-    const lines = [];
+    let lines = [];
     let currentLineBuffer = [];
 
     // First, extract the lines as before (without adding the <i> tag yet)
@@ -4654,7 +4655,10 @@ function getTextLinesWithIconTag(selector, splitTag) {
     // Now, clear the container and reconstruct its content with icons and events
     container.innerHTML = ''; // Clear existing content
 
-    lines.forEach((lineText, index) => {
+    lines = lines.filter(line => line.trim() !== '' && line !== 'EARLY LEAK');
+
+    lines.forEach((lineText, index) => {        
+
         // Create a span to hold the line text
         const lineSpan = document.createElement('span');
         lineSpan.textContent = lineText; // Use textContent to prevent XSS issues
