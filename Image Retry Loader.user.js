@@ -1022,33 +1022,29 @@
                 if (node.nodeType !== Node.ELEMENT_NODE) return;
                 const imgs = node.tagName === 'IMG' ? [node] : [...node.querySelectorAll('img')];
                 imgs.forEach(img => {
-                    if (!img.isConnected && lazyImageQueue.remove(img)) {                        
+                    if (!img.isConnected && lazyImageQueue.remove(img)) {
                         removeSet.add(img);
                         console.log('[ImageRetry] 제거된 이미지가 큐에서 삭제됨:', img, queuedLazyImages);
                     }
                 });
             });
-
-
+            
             if (mutation.addedNodes.length > 0) {
                 mutation.addedNodes.forEach(node => {
-                    if (node.nodeType === Node.ELEMENT_NODE) {
-                        if (node.tagName === 'IMG') {
-                            addSet.add(node);                            
-                        }
-                        node.querySelectorAll('img').forEach(img => {
-                            addSet.add(img);                            
-                        });
-                    }
+                    if (node.nodeType !== Node.ELEMENT_NODE) return;
+                    const imgs = node.tagName === 'IMG' ? [node] : [...node.querySelectorAll('img')];
+                    imgs.forEach(img => {
+                        addSet.add(img);
+                    });
                 });
             }
         }
-        if(addSet.size > 0) {
+        if (addSet.size > 0) {
             addSet.forEach(img => {
                 checkImageVisibility(img);
             });
         }
-        if(removeSet.size > 0) {
+        if (removeSet.size > 0) {
             removeSet.forEach(img => {
                 queuedLazyImages.delete(img);
             });
