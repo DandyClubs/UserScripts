@@ -427,7 +427,7 @@
         } finally {
             queuedLazyImages.delete(img);
             const activeWorkers = activeWorkersByDomain.get(domain) - 1;
-            if (activeWorkers === 0) {                
+            if (activeWorkers === 0) {
                 activeWorkersByDomain.delete(domain);
             } else {
                 activeWorkersByDomain.set(domain, activeWorkers);
@@ -781,27 +781,10 @@
             : { final: false };
     }
 
-    const RETRY_CONCURRENCY = 1;
+    const RETRY_CONCURRENCY = 2;
     let retryWorkers = 0;
-    let retryWorkerTimer = null;
 
-    function shouldDelayRetryWorker(currentSrc, nextSrc) {
-        if (!currentSrc || !nextSrc) {
-            return false;
-        }
-
-        const isPixhostUrl = (url) => {
-            try {
-                return /(?:^|\.)pixhost\.(?:to|cc)$/i.test(new URL(url).hostname);
-            } catch {
-                return false;
-            }
-        };
-
-        return (isProxyUrl(currentSrc) && isProxyUrl(nextSrc)) ||
-            (isPixhostUrl(currentSrc) && isPixhostUrl(nextSrc)) ||
-            getPureUrl(currentSrc) === getPureUrl(nextSrc);
-    }
+    let lastQueuedByDomain = null;
 
     function enqueueFailedImage(imgElement, reason = '') {
         if (!imgElement || !imgElement.isConnected) {
@@ -819,16 +802,23 @@
 
         imgElement.dataset.retryCount = imgElement.dataset.retryCount ? parseInt(imgElement.dataset.retryCount) : 1;
 
-        retryQueue.push({ imgElement, reason });
+        const queuedDomain = extractRootDomain(imgElement.src).toLowerCase();
+        if (retryQueue.length) {
+            const lastItem = retryQueue[retryQueue.length - 1];
+            lastQueuedByDomain = extractRootDomain(lastItem?.imgElement?.src).toLowerCase();
+        } else {
+            lastQueuedByDomain = null;
+        }
+        
+        const shouldDelay = retryQueue.length === 0 || /(?:^|\.)pixhost\.(?:to|cc)$/i.test(queuedDomain) || (isProxyUrl(queuedDomain) && queuedDomain === lastQueuedByDomain);
+
+        retryQueue.push({ imgElement, reason, shouldDelay });
         retrySet.add(pureSrc);
         console.log(`[ImageRetry] 큐에 이미지 추가됨: \n${imgElement.src}\n`, imgElement, `\n${reason}`);
         startRetryWorkers();
     }
 
     function startRetryWorkers() {
-        if (retryWorkerTimer !== null) {
-            return;
-        }
         while (retryWorkers < RETRY_CONCURRENCY && retryQueue.length > 0) {
             runRetryWorker();
         }
@@ -842,7 +832,8 @@
 
         const item = retryQueue.shift();
         retrySet.delete(getPureUrl(item.imgElement.src));
-        let processedSrc = '';
+
+        await sleep(item.shouldDelay ? RETRY_INTERVAL : 0);
 
         try {
             const imgElement = item.imgElement;
@@ -851,7 +842,6 @@
             }
 
             const imgElementSrc = imgElement.src;
-            processedSrc = imgElementSrc;
 
             if (!imgElementSrc || imgElementSrc.startsWith('blob:') || imgElementSrc.startsWith('data:')) {
                 return;
@@ -963,7 +953,6 @@
             }
 
             const retrySrc = workingProxy || imgElementSrc;
-            processedSrc = retrySrc;
 
             let retryLoadTimer;
             let retryFinished = false;
@@ -1033,16 +1022,7 @@
 
         } finally {
             retryWorkers--;
-            const nextItem = retryQueue[0];
-            const nextSrc = nextItem?.imgElement?.src || '';
-            if (shouldDelayRetryWorker(processedSrc, nextSrc)) {
-                retryWorkerTimer = setTimeout(() => {
-                    retryWorkerTimer = null;
-                    startRetryWorkers();
-                }, RETRY_INTERVAL);
-            } else {
-                startRetryWorkers();
-            }
+            startRetryWorkers();
         }
     }
 
@@ -1058,7 +1038,7 @@
                 const imgs = node.tagName === 'IMG' ? [node] : [...node.querySelectorAll('img')];
                 imgs.forEach(img => {
                     if (lazyImageQueue.remove(img)) {
-                        removeSet.add(img);                        
+                        removeSet.add(img);
                     }
                 });
             });
@@ -1077,7 +1057,7 @@
         }
         if (removeSet.size > 0) {
             console.log('[ImageRetry] 제거된 이미지가 큐에서 삭제됨:', removeSet);
-            removeSet.forEach(img => {                
+            removeSet.forEach(img => {
                 queuedLazyImages.delete(img);
             });
         }
@@ -1087,7 +1067,7 @@
                 checkImageVisibility(img);
             });
         }
-        
+
     });
 
     function isRealDomain(url) {
@@ -1388,6 +1368,11 @@
                 console.log(`[Storage] 24시간 경과 데이터 삭제: ${key}`);
             }
         });
+    }
+
+
+    function sleep(ms) {
+        return new Promise(resolve => setTimeout(resolve, ms));
     }
 
     document.addEventListener("DOMContentLoaded", () => {
