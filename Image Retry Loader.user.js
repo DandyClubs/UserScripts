@@ -406,7 +406,7 @@
     async function runLazyWorker(img, domain) {
         try {
             if (img && img.isConnected) {
-                const result = await waitForImage(img, LOAD_TIMEOUT);                
+                const result = await waitForImage(img, LOAD_TIMEOUT);
                 if (result === 'error' || result === 'corrupted' || result === 'timeout') {
                     console.log(`[ImageRetry] 이미지 로딩 결과: ${result} => ${img.src}`, img);
                     const originalSrc = appliedCachedProxyUrls.get(img);
@@ -925,7 +925,7 @@
                     return;
                 }
             }
-            
+
             if (!exists && !blockProxy && !workingProxy && reason === 'too_small') {
                 console.log('[ImageRetry] 이미지가 너무 작음:', imgElementSrc, imgElement);
                 imgElement.dataset.loaded = "false";
@@ -1013,15 +1013,17 @@
 
     // MutationObserver: 새 이미지 등록 및 큐 대기 이미지 제거 감시
     const observer = new MutationObserver((mutationsList) => {
+        const addSet = new Set();
+        const removeSet = new Set();
         for (const mutation of mutationsList) {
-            if (mutation.type !== 'childList' && mutation.type !== 'subtree') continue;
+            if (mutation.type !== 'childList') continue;
 
             mutation.removedNodes.forEach(node => {
                 if (node.nodeType !== Node.ELEMENT_NODE) return;
                 const imgs = node.tagName === 'IMG' ? [node] : [...node.querySelectorAll('img')];
-                imgs.forEach(img => {                    
-                    if (!img.isConnected && lazyImageQueue.remove(img)) {
-                        queuedLazyImages.delete(img);
+                imgs.forEach(img => {
+                    if (!img.isConnected && lazyImageQueue.remove(img)) {                        
+                        removeSet.add(img);
                         console.log('[ImageRetry] 제거된 이미지가 큐에서 삭제됨:', img, queuedLazyImages);
                     }
                 });
@@ -1032,14 +1034,24 @@
                 mutation.addedNodes.forEach(node => {
                     if (node.nodeType === Node.ELEMENT_NODE) {
                         if (node.tagName === 'IMG') {
-                            checkImageVisibility(node);
+                            addSet.add(node);                            
                         }
                         node.querySelectorAll('img').forEach(img => {
-                            checkImageVisibility(img);
+                            addSet.add(img);                            
                         });
                     }
                 });
             }
+        }
+        if(addSet.size > 0) {
+            addSet.forEach(img => {
+                checkImageVisibility(img);
+            });
+        }
+        if(removeSet.size > 0) {
+            removeSet.forEach(img => {
+                queuedLazyImages.delete(img);
+            });
         }
     });
 
