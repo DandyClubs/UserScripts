@@ -90,7 +90,7 @@ a.visited {
     text-shadow: 1px 1px 1px red, 0 0 2px blue, 0 0 1px black;
 }
 
-.VisitedState {
+.VisitedState, .openState {
     font-weight: bold;
     text-align: center;
     vertical-align: middle;
@@ -581,8 +581,8 @@ async function OpenTab(A) {
 
 
 const addNodesSet = new Set();
-let VisitedState;
 const processedLinks = new Set();
+let VisitedState = null;
 
 const mutCallback = (mutationsList, observer) => {
     for (const mutation of mutationsList) {
@@ -645,13 +645,17 @@ function MakeIcon() {
         let VisitedCenterBox = document.querySelector("div.VisitedCenterBox");
         VisitedCenterBox.insertAdjacentHTML('afterbegin', '<div class="OpenTab fa-solid fa-arrow-up-right-from-square"></div>');
         VisitedCenterBox.insertAdjacentHTML('beforeend', '&emsp;<i class="VisitedState"></i>');
+        VisitedCenterBox.insertAdjacentHTML('beforeend', '&emsp;<i class="openState"></i>');
         VisitedState = document.querySelector('.VisitedState');
+        const openState = document.querySelector('.openState');
 
         document.querySelector(".OpenTab").addEventListener('click', async function (e) {
             e.preventDefault();
 
             const openBtn = e.currentTarget; // 혹은 document.querySelector('.OpenTab')
             openBtn.style.visibility = "hidden";
+            VisitedState.style.visibility = "hidden";
+            openState.style.visibility = "visible";
 
             // 1. Set을 배열로 변환 (순회용)
             const AddNodes = Array.from(addNodesSet);
@@ -677,16 +681,17 @@ function MakeIcon() {
                 addNodesSet.delete(a);
                 processedLinks.add(a.href);
 
-                currentIndex++;
-                VisitedState.innerText = targetNodes.length - currentIndex;
-
+                currentIndex++;                
+                openState.innerText = targetNodes.length - currentIndex;
                 await sleep(250);
             }
 
-            await sleep(1000);
+            await sleep(1000);            
 
             // 최종 상태 업데이트
-            VisitedState.innerText = addNodesSet.size;
+            openState.style.visibility = "hidden";
+            VisitedState.style.visibility = "visible";
+            VisitedState.innerText = addNodesSet.size;            
             openBtn.style.visibility = "visible";
 
             // 스타일 설정
@@ -826,7 +831,7 @@ const initVisitedListeners = async (node) => {
                 addNodesSet.add(link);
             }
         });
-
+        
         if (VisitedState) {
             VisitedState.innerText = addNodesSet.size;
         }
@@ -1045,7 +1050,7 @@ async function Start() {
 
         if (target && target.classList.contains('RecordHistory')) {
             addNodesSet.delete(target);
-            SaveVisited(target);
+            SaveVisited(target);            
             if (VisitedState) {
                 VisitedState.innerText = addNodesSet.size;
             }

@@ -381,7 +381,7 @@
         });
     }
 
-    const CONCURRENCY = 4;
+    const CONCURRENCY = 3;
     const activeWorkersByDomain = new Map();
 
     function getImageDomain(img) {
@@ -864,7 +864,7 @@
             const blockProxy = new RegExp(`(${blockTryProxyPattern})`, 'i').test(imgElementSrc);
 
             if (exists && !blockProxy && !workingProxy && item.reason === 'timeout' &&
-                (getDomainForComparison(new URL(imgElementSrc).hostname) !== getDomainForComparison(window.location.hostname) ||
+                (getDomainForComparison(new URL(imgElementSrc).hostname) !== getDomainForComparison(window.location.hostname) &&
                     retryCount > 2)) {
                 console.log('[ImageRetry] 타임아웃 후 로드 가능한 프록시를 시도합니다:', imgElementSrc, imgElement);
                 imgElement.dataset.loaded = "pending";
@@ -1003,6 +1003,7 @@
                 console.warn(`[ImageRetry] 재시도 이미지 로딩 타임아웃 (${LOAD_TIMEOUT}ms):`, imgElement);
                 retryError('timeout');
             }, LOAD_TIMEOUT);
+
             imgElement.setAttribute('src', retrySrc);
 
         } finally {
@@ -1023,8 +1024,7 @@
                 const imgs = node.tagName === 'IMG' ? [node] : [...node.querySelectorAll('img')];
                 imgs.forEach(img => {
                     if (!img.isConnected && lazyImageQueue.remove(img)) {
-                        removeSet.add(img);
-                        console.log('[ImageRetry] 제거된 이미지가 큐에서 삭제됨:', img, queuedLazyImages);
+                        removeSet.add(img);                        
                     }
                 });
             });
@@ -1042,12 +1042,14 @@
             }
         }
         if (addSet.size > 0) {
+            console.log('[ImageRetry] 새 이미지가 큐에 추가됨:', addSet, queuedLazyImages);
             addSet.forEach(img => {
                 checkImageVisibility(img);
             });
         }
         if (removeSet.size > 0) {
-            removeSet.forEach(img => {
+            console.log('[ImageRetry] 제거된 이미지가 큐에서 삭제됨:', removeSet, queuedLazyImages);
+            removeSet.forEach(img => {                
                 queuedLazyImages.delete(img);
             });
         }
@@ -1220,6 +1222,7 @@
         }
 
         if (!rawSrc || rawSrc.startsWith('blob:') || rawSrc.startsWith('data:') || rawSrc.startsWith('https://cm-exchange.toast.com/pixel')) {
+            console.warn(`[Skip] 이미지 src가 비어있거나 blob/data URL입니다: ${rawSrc}`, img);
             return false;
         }
 
@@ -1303,6 +1306,7 @@
         const finalRawSrc = img.src;
 
         if (!finalRawSrc || finalRawSrc.trim() === "" || finalRawSrc === window.location.href) {
+            console.warn(`[Skip] 이미지 src가 비어있거나 현재 페이지 URL과 동일합니다: ${finalRawSrc}`, img);
             return false;
         }
         return true;
