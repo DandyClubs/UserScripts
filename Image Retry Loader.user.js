@@ -26,10 +26,10 @@
     const imageCheckCache = new WeakMap();
 
     // 재시도 간격 및 횟수
-    const RETRY_INTERVAL = 10000;
+    const RETRY_INTERVAL = 5000;
     const MAX_RETRY_COUNT = 3;
     const LOAD_TIMEOUT = 30000;
-    const DECODE_TIMEOUT = 30000; // 개별 디코딩 처리 타임아웃
+    const DECODE_TIMEOUT = 5000; // 개별 디코딩 처리 타임아웃
     const PROXY_LOAD_TIMEOUT = 30000;
 
     const tryProxy = ['https://wsrv.nl/?url=', 'https://proxy.duckduckgo.com/iu/?u='];
@@ -781,8 +781,27 @@
             : { final: false };
     }
 
-    const RETRY_CONCURRENCY = 3;
+    const RETRY_CONCURRENCY = 1;
     let retryWorkers = 0;
+    let retryWorkerTimer = null;
+
+    function shouldDelayRetryWorker(currentSrc, nextSrc) {
+        if (!currentSrc || !nextSrc) {
+            return false;
+        }
+
+        const isPixhostUrl = (url) => {
+            try {
+                return /(?:^|\.)pixhost\.(?:to|cc)$/i.test(new URL(url).hostname);
+            } catch {
+                return false;
+            }
+        };
+
+        return (isProxyUrl(currentSrc) && isProxyUrl(nextSrc)) ||
+            (isPixhostUrl(currentSrc) && isPixhostUrl(nextSrc)) ||
+            getPureUrl(currentSrc) === getPureUrl(nextSrc);
+    }
 
     function enqueueFailedImage(imgElement, reason = '') {
         if (!imgElement || !imgElement.isConnected) {
@@ -807,6 +826,9 @@
     }
 
     function startRetryWorkers() {
+        if (retryWorkerTimer !== null) {
+            return;
+        }
         while (retryWorkers < RETRY_CONCURRENCY && retryQueue.length > 0) {
             runRetryWorker();
         }
@@ -820,6 +842,7 @@
 
         const item = retryQueue.shift();
         retrySet.delete(getPureUrl(item.imgElement.src));
+        let processedSrc = '';
 
         try {
             const imgElement = item.imgElement;
@@ -828,6 +851,7 @@
             }
 
             const imgElementSrc = imgElement.src;
+            processedSrc = imgElementSrc;
 
             if (!imgElementSrc || imgElementSrc.startsWith('blob:') || imgElementSrc.startsWith('data:')) {
                 return;
@@ -939,6 +963,7 @@
             }
 
             const retrySrc = workingProxy || imgElementSrc;
+            processedSrc = retrySrc;
 
             let retryLoadTimer;
             let retryFinished = false;
@@ -1008,7 +1033,16 @@
 
         } finally {
             retryWorkers--;
-            setTimeout(startRetryWorkers, RETRY_INTERVAL);
+            const nextItem = retryQueue[0];
+            const nextSrc = nextItem?.imgElement?.src || '';
+            if (shouldDelayRetryWorker(processedSrc, nextSrc)) {
+                retryWorkerTimer = setTimeout(() => {
+                    retryWorkerTimer = null;
+                    startRetryWorkers();
+                }, RETRY_INTERVAL);
+            } else {
+                startRetryWorkers();
+            }
         }
     }
 
