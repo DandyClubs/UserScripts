@@ -3897,7 +3897,7 @@ async function CopyLink() {
                         const targetBaseUrl = BASE_URLS[category] || BASE_URLS["FANZA_DIGITAL"];
 
                         // 현재 코드의 대전제: DIGITAL은 5자리, 그 외는 원본
-                        const formattedNum = (category === "FANZA_DIGITAL") || (category === "FANZA_MONO")
+                        const formattedNum = (category === "FANZA_DIGITAL")
                             ? pureNum.padStart(5, '0')
                             : pureNum;
 
