@@ -303,7 +303,7 @@
             function finish(result) {
                 if (finished) return;
                 finished = true;
-                console.warn(`[ImageRetry] 이미지 로딩 종료: ${result} => ${img.src}`, img);
+                //console.warn(`[ImageRetry] 이미지 로딩 종료: ${result} => ${img.src}`, img);
                 cleanup();
                 resolve(result);
             }
@@ -408,7 +408,7 @@
             if (img && img.isConnected) {
                 const result = await waitForImage(img, LOAD_TIMEOUT);
                 if (result === 'error' || result === 'corrupted' || result === 'timeout') {
-                    console.log(`[ImageRetry] 이미지 로딩 결과: ${result} => ${img.src}`, img);
+                    console.warn(`[ImageRetry] 이미지 로딩 결과: ${result} => ${img.src}`, img);
                     const originalSrc = appliedCachedProxyUrls.get(img);
                     if (originalSrc) {
                         appliedCachedProxyUrls.delete(img);
@@ -419,7 +419,7 @@
                         enqueueFailedImage(img, result);
                     }
                 } else if (result === 'skipped') {
-                    console.log(`[ImageRetry] 이미지 로딩 결과: ${result} => ${img.src}`, img);
+                    console.warn(`[ImageRetry] 이미지 로딩 결과: ${result} => ${img.src}`, img);
                 } else {
                     appliedCachedProxyUrls.delete(img);
                 }
@@ -1028,13 +1028,15 @@
                     }
                 });
             });
-            
+
             if (mutation.addedNodes.length > 0) {
                 mutation.addedNodes.forEach(node => {
                     if (node.nodeType !== Node.ELEMENT_NODE) return;
                     const imgs = node.tagName === 'IMG' ? [node] : [...node.querySelectorAll('img')];
                     imgs.forEach(img => {
-                        addSet.add(img);
+                        if (img.isConnected) {
+                            addSet.add(img);
+                        }
                     });
                 });
             }
