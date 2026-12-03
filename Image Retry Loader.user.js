@@ -217,13 +217,13 @@
 
     const checkImageVisibility = (img) => {
         if (!img || queuedLazyImages.has(img)) return;
-
         if (isListImage(img)) {
             queuedLazyImages.add(img);
             img.setAttribute('loading', 'lazy');
             lazyImageQueue.enqueue(img);
             startLazyWorkers();
         }
+
     };
 
     async function waitForImage(img, timeout) {
@@ -247,18 +247,24 @@
                 return resolve('loaded');
             }
 
-            // 이미 브라우저에 로드된 상태라면 네트워크 타이머 없이 바로 디코드 큐로 진입
+            // 이미 브라우저에 로드된 상태라면 네트워크 타이머 없이 바로 디코드 큐로 진입            
+
+            //console.log(`[ImageRetry] 이미지 로딩 상태 확인: complete=${img.complete}, naturalWidth=${img.naturalWidth}, naturalHeight=${img.naturalHeight} => ${img.src} Dimensions = ${imageDimensions(img)}`, img);
             if (img.complete && imageDimensions(img)) {
                 enqueueDecode(img).then((ok) => {
                     if (ok) {
                         img.dataset.loaded = "true";
                         resolve('loaded');
-                    } else {                        
+                    } else {
                         console.warn(`[ImageRetry] decode 결과: corrupted => ${img.src}: ${img.complete}`, img, `${img.naturalWidth} x ${img.naturalHeight}`);
                         resolve('corrupted');
                     }
                 });
                 return;
+            } else if (img.complete && !imageDimensions(img)) {
+                console.warn(`[ImageRetry] 이미지가 깨진 상태로 로드 완료됨 => ${img.src}: ${img.complete}`, img, `${img.naturalWidth} x ${img.naturalHeight}`);
+                img.dataset.loaded = "false";
+                return resolve('corrupted');
             }
 
             const originalSrc = img.src;
@@ -269,7 +275,7 @@
             const isPixhost = /pixhost\.(to|cc)/i.test(originalSrc) && fallbackSrc !== originalSrc;
 
             const FALLBACK_DELAY_MS = 5000;
-            let switchedToFallback = false;
+            let switchedToFallback = isPixhost ? false : true;
             let finished = false;
 
             const totalTimeoutMs = isPixhost ? timeout + FALLBACK_DELAY_MS : timeout;
@@ -297,6 +303,7 @@
             function finish(result) {
                 if (finished) return;
                 finished = true;
+                console.warn(`[ImageRetry] 이미지 로딩 종료: ${result} => ${img.src}`, img);
                 cleanup();
                 resolve(result);
             }
@@ -305,7 +312,7 @@
                 if (finished) return;
                 finished = true;
                 cleanup();
-                
+
                 if (!img || !img.isConnected) {
                     console.warn('[ImageRetry] finishLoaded: 이미지가 연결되지 않았습니다:', img);
                     resolve('skipped');
@@ -317,7 +324,7 @@
                     if (ok) {
                         img.dataset.loaded = "true";
                         resolve('loaded');
-                    } else {                        
+                    } else {
                         console.log(`[ImageRetry] decode 결과 (onLoad 이후): corrupted => ${img.src}: ${img.complete}`, img, `${img.naturalWidth} x ${img.naturalHeight}`);
                         resolve('corrupted');
                     }
@@ -333,13 +340,14 @@
                 if (img.complete && imageDimensions(img)) {
                     finishLoaded();
                 } else if (img.complete && !imageDimensions(img)) {
+                    console.warn('[ImageRetry] switchToFallback: 이미지 차원 확인 실패:', img);
                     finish('error');
                 }
             }
 
-            function onLoad() {                
+            function onLoad() {
                 if (!img || !img.isConnected) {
-                    console.warn('[ImageRetry] onLoad: 이미지가 연결되지 않았습니다:', img);                    
+                    console.warn('[ImageRetry] onLoad: 이미지가 연결되지 않았습니다:', img);
                     finish('skipped');
                     return;
                 }
@@ -351,7 +359,7 @@
 
             function onError() {
                 if (!img || !img.isConnected) {
-                    console.warn('[ImageRetry] onError: 이미지가 연결되지 않았습니다:', img);                    
+                    console.warn('[ImageRetry] onError: 이미지가 연결되지 않았습니다:', img);
                     finish('skipped');
                     return;
                 }
@@ -370,10 +378,6 @@
             img.addEventListener('load', onLoad);
             img.addEventListener('error', onError);
 
-            // 원본이 이미 깨진 상태로 완료된 경우 즉시 전환
-            if (img.complete && !imageDimensions(img)) {
-                onError();
-            }
         });
     }
 
@@ -402,7 +406,7 @@
     async function runLazyWorker(img, domain) {
         try {
             if (img && img.isConnected) {
-                const result = await waitForImage(img, LOAD_TIMEOUT);
+                const result = await waitForImage(img, LOAD_TIMEOUT);                
                 if (result === 'error' || result === 'corrupted' || result === 'timeout') {
                     console.log(`[ImageRetry] 이미지 로딩 결과: ${result} => ${img.src}`, img);
                     const originalSrc = appliedCachedProxyUrls.get(img);
@@ -847,6 +851,10 @@
                 imageCheckCache.set(imgElement, checkResult);
             }
 
+            if (!imgElement || !imgElement.isConnected) {
+                return;
+            }
+
             if (checkResult) {
                 console.log(`[ImageRetry] 이미지 존재 여부 확인 결과: `, checkResult.result, imgElement);
             }
@@ -858,14 +866,14 @@
             if (exists && !blockProxy && !workingProxy && item.reason === 'timeout' &&
                 (getDomainForComparison(new URL(imgElementSrc).hostname) !== getDomainForComparison(window.location.hostname) ||
                     retryCount > 2)) {
-                console.log('[ImageRetry] 타임아웃 후 로드 가능한 프록시를 시도합니다:', imgElementSrc);
+                console.log('[ImageRetry] 타임아웃 후 로드 가능한 프록시를 시도합니다:', imgElementSrc, imgElement);
                 imgElement.dataset.loaded = "pending";
                 workingProxy = await findWorkingProxy(imgElementSrc);
                 if (workingProxy) {
                     console.log('[ImageRetry] 타임아웃 후 로드 가능한 프록시를 적용합니다:', workingProxy);
                 } else {
                     imgElement.dataset.loaded = "false";
-                    console.warn('[ImageRetry] 타임아웃된 이미지의 프록시 후보에서 로드에 실패했습니다:', imgElementSrc);
+                    console.warn('[ImageRetry] 타임아웃된 이미지의 프록시 후보에서 로드에 실패했습니다:', imgElementSrc, imgElement);
                     return;
                 }
             }
@@ -878,7 +886,7 @@
                     console.log('[ImageRetry] 로드 가능한 프록시를 적용합니다:', workingProxy);
                 } else {
                     imgElement.dataset.loaded = "false";
-                    console.warn('[ImageRetry] 프록시 후보에서 이미지 로드에 실패했습니다:', imgElementSrc);
+                    console.warn('[ImageRetry] 프록시 후보에서 이미지 로드에 실패했습니다:', imgElementSrc, imgElement);
                     return;
                 }
             }
@@ -893,29 +901,35 @@
             }
 
             if (!blockProxy && !workingProxy && !exists && reason === 'Region restrictions') {
-                console.log('[ImageRetry] 지역 제한 감지, 프록시 이미지 로드 확인 중:', imgElementSrc);
+                console.log('[ImageRetry] 지역 제한 감지, 프록시 이미지 로드 확인 중:', imgElementSrc, imgElement);
                 imgElement.dataset.loaded = "pending";
                 workingProxy = await findWorkingProxy(imgElementSrc);
                 if (workingProxy) {
                     console.log('[ImageRetry] 로드 가능한 프록시를 적용합니다:', workingProxy);
                 } else {
                     imgElement.dataset.loaded = "false";
-                    console.warn('[ImageRetry] 프록시 후보에서 이미지 로드에 실패했습니다:', imgElementSrc);
+                    console.warn('[ImageRetry] 프록시 후보에서 이미지 로드에 실패했습니다:', imgElementSrc, imgElement);
                     return;
                 }
             }
 
             if (!blockProxy && !workingProxy && !exists && reason === 'timeout') {
-                console.log('[ImageRetry] 타임아웃, 프록시 이미지 로드 확인 중:', imgElementSrc);
+                console.log('[ImageRetry] 타임아웃, 프록시 이미지 로드 확인 중:', imgElementSrc, imgElement);
                 imgElement.dataset.loaded = "pending";
                 workingProxy = await findWorkingProxy(imgElementSrc);
                 if (workingProxy) {
                     console.log('[ImageRetry] 로드 가능한 프록시를 적용합니다:', workingProxy);
                 } else {
                     imgElement.dataset.loaded = "false";
-                    console.warn('[ImageRetry] 프록시 후보에서 이미지 로드에 실패했습니다:', imgElementSrc);
+                    console.warn('[ImageRetry] 프록시 후보에서 이미지 로드에 실패했습니다:', imgElementSrc, imgElement);
                     return;
                 }
+            }
+            
+            if (!exists && !blockProxy && !workingProxy && reason === 'too_small') {
+                console.log('[ImageRetry] 이미지가 너무 작음:', imgElementSrc, imgElement);
+                imgElement.dataset.loaded = "false";
+                return;
             }
 
 
@@ -1000,17 +1014,19 @@
     // MutationObserver: 새 이미지 등록 및 큐 대기 이미지 제거 감시
     const observer = new MutationObserver((mutationsList) => {
         for (const mutation of mutationsList) {
-            if (mutation.type !== 'childList') continue;
+            if (mutation.type !== 'childList' && mutation.type !== 'subtree') continue;
 
             mutation.removedNodes.forEach(node => {
                 if (node.nodeType !== Node.ELEMENT_NODE) return;
                 const imgs = node.tagName === 'IMG' ? [node] : [...node.querySelectorAll('img')];
-                imgs.forEach(img => {
+                imgs.forEach(img => {                    
                     if (!img.isConnected && lazyImageQueue.remove(img)) {
                         queuedLazyImages.delete(img);
+                        console.log('[ImageRetry] 제거된 이미지가 큐에서 삭제됨:', img, queuedLazyImages);
                     }
                 });
             });
+
 
             if (mutation.addedNodes.length > 0) {
                 mutation.addedNodes.forEach(node => {
@@ -1166,6 +1182,7 @@
         .join('|');
 
     function isListImage(img) {
+
         if (!img || !img.isConnected) return false;
         if (img.dataset.isFixing) return false;
         if (img.closest('.hiddenbox')) return false;
@@ -1276,15 +1293,6 @@
         const finalRawSrc = img.src;
 
         if (!finalRawSrc || finalRawSrc.trim() === "" || finalRawSrc === window.location.href) {
-            return false;
-        }
-
-        if (img.complete && img.naturalWidth !== 0) {
-            enqueueDecode(img).then((ok) => {
-                if (ok) {
-                    img.dataset.loaded = "true";
-                }
-            });
             return false;
         }
         return true;
