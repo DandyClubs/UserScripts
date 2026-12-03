@@ -48,7 +48,7 @@
         visibility: 'hidden',
         transition: 'transform 0.3s ease-in-out, opacity 0.3s ease-in-out, visibility 0.3s',
     });
-    const closeFloatingSidebar = document.createElement('div');    
+    const closeFloatingSidebar = document.createElement('div');
     closeFloatingSidebar.textContent = '✕';
     Object.assign(closeFloatingSidebar.style, {
         position: 'absolute',
@@ -56,12 +56,12 @@
         left: '5px',
         height: 'auto',
         color: '#000000',
-        boxShadow: '-2px -2px 4px rgba(255,255,255,0.8), 2px 4px 8px rgba(0,0,0,0.2)',        
-        borderRadius: '2px',
+        boxShadow: '-2px -2px 4px rgba(255,255,255,0.8), 2px 4px 8px rgba(0,0,0,0.2)',
+        borderRadius: '5px',
         boxSizing: 'border-box',
         fontSize: '12px',
         background: 'linear-gradient(145deg, #ffffffe3, #e6e6e6)',
-        textShadow: '2px 4px 4px rgba(0,0,0,0.2), 0px -5px 10px rgba(255,255,255,0.15)',        
+        textShadow: '2px 4px 4px rgba(0,0,0,0.2), 0px -5px 10px rgba(255,255,255,0.15)',
     });
     closeFloatingSidebar.addEventListener('click', () => {
         hideSidebar();
