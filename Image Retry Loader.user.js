@@ -216,7 +216,7 @@
     const appliedCachedProxyUrls = new WeakMap();
 
     const checkImageVisibility = (img) => {
-        if (!img || queuedLazyImages.has(img)) return;
+        if (!img?.isConnected && queuedLazyImages.has(img)) return;
         if (isListImage(img)) {
             queuedLazyImages.add(img);
             img.setAttribute('loading', 'lazy');
@@ -427,7 +427,7 @@
         } finally {
             queuedLazyImages.delete(img);
             const activeWorkers = activeWorkersByDomain.get(domain) - 1;
-            if (activeWorkers === 0) {
+            if (activeWorkers === 0) {                
                 activeWorkersByDomain.delete(domain);
             } else {
                 activeWorkersByDomain.set(domain, activeWorkers);
@@ -1023,7 +1023,7 @@
                 if (node.nodeType !== Node.ELEMENT_NODE) return;
                 const imgs = node.tagName === 'IMG' ? [node] : [...node.querySelectorAll('img')];
                 imgs.forEach(img => {
-                    if (!img.isConnected && lazyImageQueue.remove(img)) {
+                    if (lazyImageQueue.remove(img)) {
                         removeSet.add(img);                        
                     }
                 });
@@ -1041,18 +1041,19 @@
                 });
             }
         }
-        if (addSet.size > 0) {
-            console.log('[ImageRetry] 새 이미지가 큐에 추가됨:', addSet, queuedLazyImages);
-            addSet.forEach(img => {
-                checkImageVisibility(img);
-            });
-        }
         if (removeSet.size > 0) {
-            console.log('[ImageRetry] 제거된 이미지가 큐에서 삭제됨:', removeSet, queuedLazyImages);
+            console.log('[ImageRetry] 제거된 이미지가 큐에서 삭제됨:', removeSet);
             removeSet.forEach(img => {                
                 queuedLazyImages.delete(img);
             });
         }
+        if (addSet.size > 0) {
+            console.log('[ImageRetry] 새 이미지가 큐에 추가됨:', addSet);
+            addSet.forEach(img => {
+                checkImageVisibility(img);
+            });
+        }
+        
     });
 
     function isRealDomain(url) {
