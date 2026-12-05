@@ -1056,13 +1056,13 @@
             }
         }
         if (removeSet.size > 0) {
-            console.log('[ImageRetry] 제거된 이미지가 큐에서 삭제됨:', removeSet);
+            //console.log('[ImageRetry] 제거된 이미지가 큐에서 삭제됨:', removeSet);
             removeSet.forEach(img => {
                 queuedLazyImages.delete(img);
             });
         }
         if (addSet.size > 0) {
-            console.log('[ImageRetry] 새 이미지가 큐에 추가됨:', addSet);
+            //console.log('[ImageRetry] 새 이미지가 큐에 추가됨:', addSet);
             addSet.forEach(img => {
                 checkImageVisibility(img);
             });
