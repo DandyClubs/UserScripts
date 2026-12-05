@@ -645,9 +645,16 @@ function MakeIcon() {
         let VisitedCenterBox = document.querySelector("div.VisitedCenterBox");
         VisitedCenterBox.insertAdjacentHTML('afterbegin', '<div class="OpenTab fa-solid fa-arrow-up-right-from-square"></div>');
         VisitedCenterBox.insertAdjacentHTML('beforeend', '<i class="openState"></i>');
-        VisitedCenterBox.insertAdjacentHTML('beforeend', '<i class="VisitedState"></i>');        
+        VisitedCenterBox.insertAdjacentHTML('beforeend', '<i class="VisitedState"></i>');
         VisitedState = document.querySelector('.VisitedState');
         const openState = document.querySelector('.openState');
+        // 스타일 설정
+        VisitedCenterBox.style.cssText = `font-size: ${CenterBoxFontSize}; z-index: ${CenterBoxZIndex}; display: block;`;
+        VisitedState.style.cssText = `font-size: ${Number(((1 / (GetDPI / 1.5)) * 0.75 * (16 / DefaultFontSize)).toFixed(2))}rem;`;
+        openState.style.cssText = `font-size: ${Number(((1 / (GetDPI / 1.5)) * 0.75 * (16 / DefaultFontSize)).toFixed(2))}rem;`
+
+        openState.style.visibility = "hidden";
+        VisitedState.style.visibility = "visible";
 
         document.querySelector(".OpenTab").addEventListener('click', async function (e) {
             e.preventDefault();
@@ -681,23 +688,19 @@ function MakeIcon() {
                 addNodesSet.delete(a);
                 processedLinks.add(a.href);
 
-                currentIndex++;                
+                currentIndex++;
                 openState.innerText = targetNodes.length - currentIndex;
                 await sleep(250);
             }
 
-            await sleep(1000);            
+            await sleep(1000);
 
             // 최종 상태 업데이트
             openState.style.visibility = "hidden";
             VisitedState.style.visibility = "visible";
-            VisitedState.innerText = addNodesSet.size;            
+            VisitedState.innerText = addNodesSet.size;
             openBtn.style.visibility = "visible";
 
-            // 스타일 설정
-            VisitedCenterBox.style.cssText = `font-size: ${CenterBoxFontSize}; z-index: ${CenterBoxZIndex}; display: block;`;
-            VisitedState.style.cssText = `font-size: ${Number(((1 / (GetDPI / 1.5)) * 0.75 * (16 / DefaultFontSize)).toFixed(2))}rem;`;
-            openState.style.cssText = `font-size: ${Number(((1 / (GetDPI / 1.5)) * 0.75 * (16 / DefaultFontSize)).toFixed(2))}rem;`
         });
     }
 }
@@ -832,7 +835,7 @@ const initVisitedListeners = async (node) => {
                 addNodesSet.add(link);
             }
         });
-        
+
         if (VisitedState) {
             VisitedState.innerText = addNodesSet.size;
         }
@@ -1051,7 +1054,7 @@ async function Start() {
 
         if (target && target.classList.contains('RecordHistory')) {
             addNodesSet.delete(target);
-            SaveVisited(target);            
+            SaveVisited(target);
             if (VisitedState) {
                 VisitedState.innerText = addNodesSet.size;
             }
