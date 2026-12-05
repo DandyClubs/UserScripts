@@ -1178,7 +1178,7 @@ const siteHandlers = {
     "1024tera.com": () => { setupBeforeUnloadForJobs(); globalObserver.observe(document, config); },
     "terabox.app": () => { setupBeforeUnloadForJobs(); globalObserver.observe(document, config); },
     "themezon.net": () => { globalObserver.observe(document, config); childWindowClose(); },
-    "sehuatang.net": () => setTimeout(() => document.querySelector('body > a.enter-btn')?.click(), 1000),
+    "sehuatang.net": () => setTimeout(() => document.querySelector('div.button.enter-btn')?.click(), 1000),
     "shrinkme.site": () => { addReloadEvent(30000); childWindowClose(); },
     "shrinkme.org": () => { addReloadEvent(30000); childWindowClose(); },
     "shrinkme.top": () => { addReloadEvent(30000); childWindowClose(); },

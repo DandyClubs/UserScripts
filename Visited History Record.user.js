@@ -644,8 +644,8 @@ function MakeIcon() {
     if (Active.OpenTab) {
         let VisitedCenterBox = document.querySelector("div.VisitedCenterBox");
         VisitedCenterBox.insertAdjacentHTML('afterbegin', '<div class="OpenTab fa-solid fa-arrow-up-right-from-square"></div>');
-        VisitedCenterBox.insertAdjacentHTML('beforeend', '&emsp;<i class="VisitedState"></i>');
-        VisitedCenterBox.insertAdjacentHTML('beforeend', '&emsp;<i class="openState"></i>');
+        VisitedCenterBox.insertAdjacentHTML('beforeend', '<i class="openState"></i>');
+        VisitedCenterBox.insertAdjacentHTML('beforeend', '<i class="VisitedState"></i>');        
         VisitedState = document.querySelector('.VisitedState');
         const openState = document.querySelector('.openState');
 
