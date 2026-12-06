@@ -105,6 +105,10 @@ body[data-site="pornolab.net"] {
 	margin: .5rem;
 }
 
+div.thx-container div.related-topics {
+  scroll-margin-top: 50px;
+}
+
 `);
 
 
@@ -482,7 +486,7 @@ function MakeIcon() {
             addEventToIcon("ScrollDown", function (e) {
                 e.preventDefault();
                 relatedTopics.scrollIntoView({
-                    behavior: 'smooth'
+                    behavior: 'smooth',                    
                 });
             });
         }

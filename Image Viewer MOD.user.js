@@ -779,7 +779,7 @@ function Management() {
     if (ManagementWorking) return; // prevent concurrent runs
     ManagementWorking = true;
 
-    function processNext() {
+    async function processNext() {
         if (queue.isEmpty()) {
             ManagementWorking = false;
             return;
@@ -795,7 +795,8 @@ function Management() {
         }
 
         // Process next item
-        setTimeout(processNext, 10);
+        await sleep(10);
+        processNext();
     }
 
     processNext();
@@ -1256,14 +1257,14 @@ let PreLoadDB = [];
 
 
 const ExpandTagQueue = new Queue();
-let ExpandTagTimer = null;
+let isProcessingExpandTag = false;
 
-function processNextExpandTag() {
+async function processNextExpandTag() {
     const el = ExpandTagQueue.dequeue();
     if (!el) {
-        ExpandTagTimer = null;
         return;
     }
+    isProcessingExpandTag = true;
 
     if (!el.classList.contains('unfolded')) {
         let P = el.nextElementSibling;
@@ -1275,7 +1276,7 @@ function processNextExpandTag() {
                 if (P) {
                     // 1. P 내부에서 새로 생성된 접힘 태그(.sp-head) 감지 및 observe 등록
                     const newExpandTags = P.querySelectorAll('.sp-head.folded.clickable:not(.unfolded)');
-                    newExpandTags.forEach(newEl => ExpandTag.observe(newEl));
+                    newExpandTags.forEach(newEl => ExpandTag(newEl));
 
                     // 2. P 내부 이미지 감지 시 queue 처리
                     if (P.querySelectorAll('a img').length) {
@@ -1301,7 +1302,7 @@ function processNextExpandTag() {
             P = el.nextElementSibling;
             if (P) {
                 const immediateNewTags = P.querySelectorAll('.sp-head.folded.clickable:not(.unfolded)');
-                immediateNewTags.forEach(newEl => ExpandTag.observe(newEl));
+                immediateNewTags.forEach(newEl => ExpandTag(newEl));
 
                 if (P.querySelectorAll('a img').length) {
                     if (typeof queue !== 'undefined') {
@@ -1311,34 +1312,29 @@ function processNextExpandTag() {
                 }
             }
         }
-
-        ExpandTag.unobserve(el);
     }
 
     if (typeof ManagementWorking !== 'undefined' && typeof queue !== 'undefined' && !ManagementWorking && !queue.isEmpty()) {
         if (typeof Management === 'function') Management();
     }
 
-    ExpandTagTimer = setTimeout(processNextExpandTag, 50);
-
+    await sleep(50);
+    if (!ExpandTagQueue.isEmpty()) {
+        processNextExpandTag();
+    } else {
+        isProcessingExpandTag = false;
+    }
 }
 
-const ExpandTag = new IntersectionObserver(entries => {
-    for (const entry of entries) {
-        const el = entry.target;
-        if (!el.classList.contains('unfolded')) {
-            ExpandTagQueue.enqueue(el);
-        }
+const ExpandTag = (el) => {
+    if (!el.classList.contains('unfolded')) {
+        ExpandTagQueue.enqueue(el);
     }
 
-    if (ExpandTagTimer === null && !ExpandTagQueue.isEmpty()) {
+    if (!isProcessingExpandTag && !ExpandTagQueue.isEmpty()) {
         processNextExpandTag();
     }
-}, {
-    root: null,
-    rootMargin: "0px 0px 1000px 0px",
-    threshold: 0
-});
+}
 
 function AtoBLinks(link) {
     let linkAtoB = /(\/|=)(aHR0c[a-zA-z0-9]+={0,2})($|\/|\?|&|-?-?;?)/.exec(link.href);
@@ -1365,7 +1361,7 @@ function mixedContentUpGrade(node) {
         return url;
     };
 
-    const links = Array.from(node.querySelectorAll('a[href*="/redirect.php?url"], a[href*="imagebam"], a[href*="fastpic"]'));    
+    const links = Array.from(node.querySelectorAll('a[href*="/redirect.php?url"], a[href*="imagebam"], a[href*="fastpic"]'));
 
     for (const item of links) {
         const m = item.href.match(/redirect\.php\?url=(.*)/i);
@@ -1957,7 +1953,7 @@ async function Start() {
         const AutoExpandTag = '.sp-head.folded.clickable:not(.unfolded)';
         Ex = [...document.querySelectorAll(AutoExpandTag)];
         Ex.forEach(el => {
-            ExpandTag.observe(el);
+            ExpandTag(el);
         });
     }
 
