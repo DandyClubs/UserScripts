@@ -53,25 +53,6 @@
 
 
 
-    // 새로 추가되어 처리가 필요한 요소들을 모아두는 큐(Set)
-    const pendingNodes = new Set();
-    let idleHandle = null;
-    let observerSettleTimer = null;
-    const observerQuietPeriod = 500;
-
-    // requestIdleCallback 호환성 폴리필 (지원하지 않는 브라우저 대응)
-    const scheduleIdle = window.requestIdleCallback
-        ? (cb, options) => window.requestIdleCallback(cb, options)
-        : function (cb) {
-            return window.setTimeout(() => {
-                cb({ timeRemaining: () => 50, didTimeout: false });
-            }, 50);
-        };
-
-    const cancelIdle = window.cancelIdleCallback
-        ? id => window.cancelIdleCallback(id)
-        : id => window.clearTimeout(id);
-
     function saveFilters() {
         GM_setValue(STORAGE_KEY, filters);
         filtersNeedRefresh = true;
@@ -104,6 +85,8 @@
         const channelEl = card.querySelector(currentConfig.channelSelector);
         const titleText = titleEl ? titleEl.textContent.trim() : '';
         const channelText = channelEl ? channelEl.textContent.trim() : '';
+
+        console.log('Processing card:', card, { title: titleText, channel: channelText });
 
         const matchedChannel = filters.channels.find(ch =>
             ch && channelText.toLowerCase() === ch.toLowerCase()
@@ -146,7 +129,7 @@
     // 3. 카드 mouseenter 시 실행할 동적 검사 및 버튼 주입
     function handleCardHover(card) {
         // 이미 차단된 요소거나 버튼이 이미 존재하는 경우 스킵
-        if (card.classList.contains('hidden') || card.querySelector('.tm-block-btn-container')) return;
+        if (card.classList.contains(currentConfig.className) || card.querySelector('.tm-block-btn-container')) return;
 
         const titleEl = card.querySelector(currentConfig.titleSelector);
         const channelEl = card.querySelector(currentConfig.channelSelector);
@@ -157,47 +140,6 @@
         const insertEl = card.querySelector(currentConfig.insertSelector);
         if (insertEl) {
             injectBlockButton(card, insertEl, channelText, titleText);
-        }
-    }
-
-    function enqueueCardsFromNode(node) {
-        const element = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
-        if (!element) return false;
-
-        let foundCard = false;
-        const containingCard = element.closest(currentConfig.cardSelector);
-        if (containingCard && containingCard.dataset.tmProcessed !== 'true') {
-            pendingNodes.add(containingCard);
-            foundCard = true;
-        }
-
-        element.querySelectorAll(currentConfig.cardSelector).forEach(card => {
-            if (card.dataset.tmProcessed === 'true') return;
-            pendingNodes.add(card);
-            foundCard = true;
-        });
-
-        return foundCard;
-    }
-
-    // 3. Idle 상태일 때 큐에 쌓인 요소 일괄 처리
-    function processBatchInIdle(deadline) {
-        idleHandle = null;
-
-        // 브라우저의 여유 시간이 남아있거나, 대기 시간이 만료(didTimeout)되었을 때 실행
-        while ((deadline.timeRemaining() > 0 || deadline.didTimeout) && pendingNodes.size > 0) {
-            const node = pendingNodes.values().next().value;
-            pendingNodes.delete(node);
-
-            if (!node || !node.isConnected || node.dataset.tmProcessed === 'true') continue;
-            processCard(node);
-        }
-
-        // 아직 처리할 항목이 남아있다면 다음 Idle 타임에 이어서 실행
-        if (pendingNodes.size > 0) {
-            idleHandle = scheduleIdle(processBatchInIdle, { timeout: 2000 });
-        } else {
-            idleHandle = null;
         }
     }
 
@@ -859,30 +801,46 @@
     `;
 
 
-    let hasRelevantChanges = false;
+    function processTitleElement(titleElement) {
+        const card = titleElement.closest(currentConfig.cardSelector);
+        if (
+            card &&
+            card.dataset.tmProcessed !== 'true' &&
+            card.dataset.tmFilterBlocked !== 'true'
+        ) {
+            processCard(card);
+        }
+    }
+
     const observer = new MutationObserver((mutations) => {
+        const titleElements = new Set();
+
+        const collectTitleElement = (node) => {
+            const element = node.nodeType === Node.ELEMENT_NODE
+                ? node
+                : node.parentElement;
+            if (!element) return;
+
+            if (element.matches(currentConfig.titleSelector)) {
+                titleElements.add(element);
+            }
+
+            const containingTitle = element.closest(currentConfig.titleSelector);
+            if (containingTitle) titleElements.add(containingTitle);
+
+            if (node.nodeType === Node.ELEMENT_NODE) {
+                node.querySelectorAll(currentConfig.titleSelector).forEach(title => {
+                    titleElements.add(title);
+                });
+            }
+        };
 
         for (const mutation of mutations) {
-            for (const node of mutation.addedNodes) {
-                if (enqueueCardsFromNode(node)) hasRelevantChanges = true;
-            }
+            collectTitleElement(mutation.target);
+            mutation.addedNodes.forEach(collectTitleElement);
         }
 
-        if (!hasRelevantChanges) return;
-
-        if (observerSettleTimer !== null) clearTimeout(observerSettleTimer);
-        if (idleHandle !== null) {
-            cancelIdle(idleHandle);
-            idleHandle = null;
-        }
-
-        observerSettleTimer = setTimeout(() => {
-            observerSettleTimer = null;
-            if (pendingNodes.size > 0 && idleHandle === null && hasRelevantChanges) {
-                idleHandle = scheduleIdle(processBatchInIdle, { timeout: 2000 });
-                hasRelevantChanges = false;
-            }
-        }, observerQuietPeriod);
+        titleElements.forEach(processTitleElement);
     });
 
 
@@ -891,8 +849,12 @@
         document.head.appendChild(style);
         createFilterManager();
 
-        // Observer 관찰 시작
-        observer.observe(document.body, { childList: true, subtree: true });
+        // 제목 요소가 추가되거나 내용이 갱신될 때 해당 카드를 처리한다.
+        observer.observe(document.body, {
+            childList: true,
+            characterData: true,
+            subtree: true
+        });
 
         // 초기 실행
         scanAllExistingCards();
