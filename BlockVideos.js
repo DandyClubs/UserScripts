@@ -184,11 +184,8 @@
     function processBatchInIdle(deadline) {
         idleHandle = null;
 
-        console.log('Processing batch in idle. Pending:', pendingNodes, 'Time remaining:', deadline.timeRemaining(), 'Did timeout:', deadline.didTimeout);
-
         // 브라우저의 여유 시간이 남아있거나, 대기 시간이 만료(didTimeout)되었을 때 실행
-        while ((deadline.timeRemaining() > 0 || deadline.didTimeout) && pendingNodes.size > 0) {            
-            //while ((deadline.timeRemaining() > 0 || deadline.didTimeout) && pendingNodes.size > 0) {            
+        while ((deadline.timeRemaining() > 0 || deadline.didTimeout) && pendingNodes.size > 0) {
             const node = pendingNodes.values().next().value;
             pendingNodes.delete(node);
 
@@ -197,7 +194,7 @@
         }
 
         // 아직 처리할 항목이 남아있다면 다음 Idle 타임에 이어서 실행
-        if (pendingNodes.size > 0) {            
+        if (pendingNodes.size > 0) {
             idleHandle = scheduleIdle(processBatchInIdle, { timeout: 2000 });
         } else {
             idleHandle = null;
@@ -862,9 +859,8 @@
     `;
 
 
-
+    let hasRelevantChanges = false;
     const observer = new MutationObserver((mutations) => {
-        let hasRelevantChanges = false;
 
         for (const mutation of mutations) {
             for (const node of mutation.addedNodes) {
@@ -882,9 +878,9 @@
 
         observerSettleTimer = setTimeout(() => {
             observerSettleTimer = null;
-            console.log('MutationObserver settled, processing pending nodes. Pending count:', pendingNodes.size, hasRelevantChanges);
-            if (pendingNodes.size > 0 && idleHandle === null) {
+            if (pendingNodes.size > 0 && idleHandle === null && hasRelevantChanges) {
                 idleHandle = scheduleIdle(processBatchInIdle, { timeout: 2000 });
+                hasRelevantChanges = false;
             }
         }, observerQuietPeriod);
     });
