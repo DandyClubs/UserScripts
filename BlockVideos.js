@@ -56,17 +56,21 @@
     // 새로 추가되어 처리가 필요한 요소들을 모아두는 큐(Set)
     const pendingNodes = new Set();
     let idleHandle = null;
+    let observerSettleTimer = null;
+    const observerQuietPeriod = 500;
 
     // requestIdleCallback 호환성 폴리필 (지원하지 않는 브라우저 대응)
-    const scheduleIdle = window.requestIdleCallback || function (cb) {
-        return setTimeout(() => {
-            cb({ timeRemaining: () => 50 });
-        }, 50);
-    };
+    const scheduleIdle = window.requestIdleCallback
+        ? (cb, options) => window.requestIdleCallback(cb, options)
+        : function (cb) {
+            return window.setTimeout(() => {
+                cb({ timeRemaining: () => 50, didTimeout: false });
+            }, 50);
+        };
 
-    const cancelIdle = window.cancelIdleCallback || function (id) {
-        clearTimeout(id);
-    };
+    const cancelIdle = window.cancelIdleCallback
+        ? id => window.cancelIdleCallback(id)
+        : id => window.clearTimeout(id);
 
     function saveFilters() {
         GM_setValue(STORAGE_KEY, filters);
@@ -156,26 +160,45 @@
         }
     }
 
+    function enqueueCardsFromNode(node) {
+        const element = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
+        if (!element) return false;
+
+        let foundCard = false;
+        const containingCard = element.closest(currentConfig.cardSelector);
+        if (containingCard && containingCard.dataset.tmProcessed !== 'true') {
+            pendingNodes.add(containingCard);
+            foundCard = true;
+        }
+
+        element.querySelectorAll(currentConfig.cardSelector).forEach(card => {
+            if (card.dataset.tmProcessed === 'true') return;
+            pendingNodes.add(card);
+            foundCard = true;
+        });
+
+        return foundCard;
+    }
+
     // 3. Idle 상태일 때 큐에 쌓인 요소 일괄 처리
     function processBatchInIdle(deadline) {
+        idleHandle = null;
+
+        console.log('Processing batch in idle. Pending:', pendingNodes, 'Time remaining:', deadline.timeRemaining(), 'Did timeout:', deadline.didTimeout);
+
         // 브라우저의 여유 시간이 남아있거나, 대기 시간이 만료(didTimeout)되었을 때 실행
-        while ((deadline.timeRemaining() > 0 || deadline.didTimeout) && pendingNodes.size > 0) {
+        while ((deadline.timeRemaining() > 0 || deadline.didTimeout) && pendingNodes.size > 0) {            
+            //while ((deadline.timeRemaining() > 0 || deadline.didTimeout) && pendingNodes.size > 0) {            
             const node = pendingNodes.values().next().value;
             pendingNodes.delete(node);
 
-            if (!node || !node.isConnected) continue;
-
-            if (node.matches && node.matches(currentConfig.cardSelector)) {
-                processCard(node);
-            } else if (node.querySelectorAll) {
-                const cards = node.querySelectorAll(currentConfig.cardSelector);
-                cards.forEach(card => processCard(card));
-            }
+            if (!node || !node.isConnected || node.dataset.tmProcessed === 'true') continue;
+            processCard(node);
         }
 
         // 아직 처리할 항목이 남아있다면 다음 Idle 타임에 이어서 실행
-        if (pendingNodes.size > 0) {
-            idleHandle = scheduleIdle(processBatchInIdle, { timeout: 1000 });
+        if (pendingNodes.size > 0) {            
+            idleHandle = scheduleIdle(processBatchInIdle, { timeout: 2000 });
         } else {
             idleHandle = null;
         }
@@ -841,21 +864,29 @@
 
 
     const observer = new MutationObserver((mutations) => {
-        let hasNewNodes = false;
+        let hasRelevantChanges = false;
 
         for (const mutation of mutations) {
             for (const node of mutation.addedNodes) {
-                if (node.nodeType === Node.ELEMENT_NODE) {
-                    pendingNodes.add(node);
-                    hasNewNodes = true;
-                }
+                if (enqueueCardsFromNode(node)) hasRelevantChanges = true;
             }
         }
 
-        // 새로운 노드가 들어왔고, 등록된 idle 콜백이 없다면 예약 (타임아웃 1초 제한)
-        if (hasNewNodes && !idleHandle) {
-            idleHandle = scheduleIdle(processBatchInIdle, { timeout: 1000 });
+        if (!hasRelevantChanges) return;
+
+        if (observerSettleTimer !== null) clearTimeout(observerSettleTimer);
+        if (idleHandle !== null) {
+            cancelIdle(idleHandle);
+            idleHandle = null;
         }
+
+        observerSettleTimer = setTimeout(() => {
+            observerSettleTimer = null;
+            console.log('MutationObserver settled, processing pending nodes. Pending count:', pendingNodes.size, hasRelevantChanges);
+            if (pendingNodes.size > 0 && idleHandle === null) {
+                idleHandle = scheduleIdle(processBatchInIdle, { timeout: 2000 });
+            }
+        }, observerQuietPeriod);
     });
 
 

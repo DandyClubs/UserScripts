@@ -690,7 +690,7 @@ function MakeIcon() {
 
                 currentIndex++;
                 openState.innerText = targetNodes.length - currentIndex;
-                await sleep(250);
+                await sleep(100);
             }
 
             await sleep(1000);
