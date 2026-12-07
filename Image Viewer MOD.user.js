@@ -1319,14 +1319,14 @@ async function processNextExpandTag() {
     }
 
     await sleep(50);
+
     if (!ExpandTagQueue.isEmpty()) {
         processNextExpandTag();
     } else {
         isProcessingExpandTag = false;
     }
 }
-
-const ExpandTag = (el) => {
+function ExpandTag(el) {
     if (!el.classList.contains('unfolded')) {
         ExpandTagQueue.enqueue(el);
     }
