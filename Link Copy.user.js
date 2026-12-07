@@ -233,7 +233,7 @@ margin: .25em;
     background-color:transparent !important;
 }
 
-.CopyState, .infoState {
+.CopyState {
 	position: absolute;
 	font-size: 1.5rem;
 	font-weight: bold;
@@ -246,6 +246,22 @@ margin: .25em;
 	-webkit-box-sizing: border-box !important;
 	box-sizing: border-box !important;	
 	top: 100%;
+	left: 25%;
+}
+
+.infoState {
+	position: absolute;
+	font-size: 1.5rem;
+	font-weight: bold;
+	vertical-align: middle;
+	font-family: 'M PLUS Rounded 1c', 'Noto Sans', sans-serif !important;
+	color: White !important;
+	padding: .25em;
+	max-width: max-content;
+	border-radius: .25em !important;
+	-webkit-box-sizing: border-box !important;
+	box-sizing: border-box !important;	
+	top: calc(100% + 16px);
 	left: 25%;
 }
 
