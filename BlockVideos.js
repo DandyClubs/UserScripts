@@ -53,6 +53,25 @@
 
 
 
+    // 새로 추가되어 처리가 필요한 요소들을 모아두는 큐(Set)
+    const pendingNodes = new Set();
+    let idleHandle = null;
+    let observerSettleTimer = null;
+    const observerQuietPeriod = 1000;
+
+    // requestIdleCallback 호환성 폴리필 (지원하지 않는 브라우저 대응)
+    const scheduleIdle = window.requestIdleCallback
+        ? (cb, options) => window.requestIdleCallback(cb, options)
+        : function (cb) {
+            return window.setTimeout(() => {
+                cb({ timeRemaining: () => 50, didTimeout: false });
+            }, 50);
+        };
+
+    const cancelIdle = window.cancelIdleCallback
+        ? id => window.cancelIdleCallback(id)
+        : id => window.clearTimeout(id);
+
     function saveFilters() {
         GM_setValue(STORAGE_KEY, filters);
         filtersNeedRefresh = true;
@@ -85,8 +104,6 @@
         const channelEl = card.querySelector(currentConfig.channelSelector);
         const titleText = titleEl ? titleEl.textContent.trim() : '';
         const channelText = channelEl ? channelEl.textContent.trim() : '';
-
-        console.log('Processing card:', card, { title: titleText, channel: channelText });
 
         const matchedChannel = filters.channels.find(ch =>
             ch && channelText.toLowerCase() === ch.toLowerCase()
@@ -143,12 +160,53 @@
         }
     }
 
+    function enqueueCardsFromNode(node) {
+        const element = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
+        if (!element) return false;
+
+        let foundCard = false;
+        const containingCard = element.closest(currentConfig.cardSelector);
+        if (containingCard && containingCard.dataset.tmProcessed !== 'true') {
+            pendingNodes.add(containingCard);
+            foundCard = true;
+        }
+
+        element.querySelectorAll(currentConfig.cardSelector).forEach(card => {
+            if (card.dataset.tmProcessed === 'true') return;
+            pendingNodes.add(card);
+            foundCard = true;
+        });
+
+        return foundCard;
+    }
+
+    // 3. Idle 상태일 때 큐에 쌓인 요소 일괄 처리
+    function processBatchInIdle(deadline) {
+        idleHandle = null;
+        // 브라우저의 여유 시간이 남아있거나, 대기 시간이 만료(didTimeout)되었을 때 실행
+        while ((deadline.timeRemaining() > 0 || deadline.didTimeout) && pendingNodes.size > 0) {                        
+            const node = pendingNodes.values().next().value;
+            pendingNodes.delete(node);
+
+            if (!node || !node.isConnected || node.dataset.tmProcessed === 'true') continue;
+            processCard(node);
+        }
+
+        // 아직 처리할 항목이 남아있다면 다음 Idle 타임에 이어서 실행
+        if (pendingNodes.size > 0) {            
+            idleHandle = scheduleIdle(processBatchInIdle, { timeout: 1000 });
+        } else {
+            idleHandle = null;
+        }
+    }
+
     // 초기 실행 시 기존 카드를 처리한다.
     function scanAllExistingCards() {
         const safeClass = CSS.escape(currentConfig.className);
         const selector = `${currentConfig.cardSelector}:not(.${safeClass})`;
         const cards = document.querySelectorAll(selector);
-        cards.forEach(card => processCard(card));
+        cards.forEach(card => pendingNodes.add(card));
+        idleHandle = scheduleIdle(processBatchInIdle, { timeout: 1000 });
     }
 
     function reprocessExistingCards() {
@@ -801,46 +859,30 @@
     `;
 
 
-    function processTitleElement(titleElement) {
-        const card = titleElement.closest(currentConfig.cardSelector);
-        if (
-            card &&
-            card.dataset.tmProcessed !== 'true' &&
-            card.dataset.tmFilterBlocked !== 'true'
-        ) {
-            processCard(card);
-        }
-    }
 
     const observer = new MutationObserver((mutations) => {
-        const titleElements = new Set();
-
-        const collectTitleElement = (node) => {
-            const element = node.nodeType === Node.ELEMENT_NODE
-                ? node
-                : node.parentElement;
-            if (!element) return;
-
-            if (element.matches(currentConfig.titleSelector)) {
-                titleElements.add(element);
-            }
-
-            const containingTitle = element.closest(currentConfig.titleSelector);
-            if (containingTitle) titleElements.add(containingTitle);
-
-            if (node.nodeType === Node.ELEMENT_NODE) {
-                node.querySelectorAll(currentConfig.titleSelector).forEach(title => {
-                    titleElements.add(title);
-                });
-            }
-        };
+        let hasRelevantChanges = false;
 
         for (const mutation of mutations) {
-            collectTitleElement(mutation.target);
-            mutation.addedNodes.forEach(collectTitleElement);
+            for (const node of mutation.addedNodes) {
+                if (enqueueCardsFromNode(node)) hasRelevantChanges = true;
+            }
         }
 
-        titleElements.forEach(processTitleElement);
+        if (!hasRelevantChanges) return;
+
+        if (observerSettleTimer !== null) clearTimeout(observerSettleTimer);
+        if (idleHandle !== null) {
+            cancelIdle(idleHandle);
+            idleHandle = null;
+        }
+
+        observerSettleTimer = setTimeout(() => {
+            observerSettleTimer = null;            
+            if (pendingNodes.size > 0 && idleHandle === null) {
+                idleHandle = scheduleIdle(processBatchInIdle, { timeout: 1000 });
+            }
+        }, observerQuietPeriod);
     });
 
 
@@ -849,12 +891,8 @@
         document.head.appendChild(style);
         createFilterManager();
 
-        // 제목 요소가 추가되거나 내용이 갱신될 때 해당 카드를 처리한다.
-        observer.observe(document.body, {
-            childList: true,
-            characterData: true,
-            subtree: true
-        });
+        // Observer 관찰 시작
+        observer.observe(document.body, { childList: true, subtree: true });
 
         // 초기 실행
         scanAllExistingCards();

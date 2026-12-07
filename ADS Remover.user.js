@@ -12,9 +12,9 @@
 // ==/UserScript==
 
 const blockPopMagic = Object.freeze({
-    init: function () {},
-    addEvent: function () {},
-    preparePop: function () {},    
+    init: function () { },
+    addEvent: function () { },
+    preparePop: function () { },
 });
 
 const adScriptPatterns = [
@@ -25,7 +25,7 @@ const adScriptPatterns = [
     'exoclick',
     'popcash',
     'popMagic',
-    'popunder',    
+    'popunder',
     'syncAdBadgeThemeColor',
     'fapnutExoZoneId',
 ];
@@ -42,9 +42,9 @@ try {
         get: function () {
             return blockPopMagic;
         },
-        set: function () {}
+        set: function () { }
     });
-} catch (error) {}
+} catch (error) { }
 
 const PageURL = window.location !== window.parent.location ? document.referrer : document.location.href;
 const extractRootDomain = (url) => tldts.getDomain(url, { allowPrivateDomains: true }) || new URL(url).hostname.toLowerCase();
@@ -117,13 +117,13 @@ let ADTag = adTagMap[RootDomain] || defaultADTag;
 function removeImgOnloadRedirect(node) {
     const scope = node.nodeType === Node.ELEMENT_NODE ? node : document;
     const imgs = scope.querySelectorAll('img[onload]');
-    
+
     imgs.forEach(img => {
         const onloadAttr = img.getAttribute('onload');
         if (onloadAttr && (onloadAttr.includes('window.location') || onloadAttr.includes('location.href') || onloadAttr.includes('location ='))) {
             // 방법 1: 위험한 onload 속성 자체를 제거
             img.removeAttribute('onload');
-            
+
             // 방법 2: 만약 이미지 요소 자체를 통째로 날리고 싶다면 아래 주석을 해제하세요.
             // img.remove();
         }
@@ -132,7 +132,7 @@ function removeImgOnloadRedirect(node) {
 
 
 function ADChange() {
-    if (window.top !== window.self) return;  
+    if (window.top !== window.self) return;
 
     const url = window.location.href;
     const scripts = document.querySelectorAll('script');
@@ -143,7 +143,7 @@ function ADChange() {
         { regex: /supjav\.com/, patterns: ['pcmload.load'] },
         { regex: /blogjav\.net/, patterns: ['termcolonialhedwig', 'earningskingdeliberately'] },
         { regex: /everia\.club/, patterns: ['adConfig'] },
-        { regex: /xchina\.co/, patterns: ['AdProvider'], closestSelectors: 'div.item, div.relative, div.ph'},
+        { regex: /xchina\.co/, patterns: ['AdProvider'], closestSelectors: 'div.item, div.relative, div.ph' },
         { regex: /t66y\.com/, patterns: ['var charset='] },
         { regex: /javarchive\.com/, patterns: ['//cse.google.com/adsense/search/async-ads.js'] },
         { regex: /bestvideosexy\.com/, patterns: [], iframeSandbox: true },
@@ -156,7 +156,7 @@ function ADChange() {
                 const iframes = document.querySelectorAll('iframe');
                 for (const iframe of iframes) {
                     iframe.setAttribute('sandbox', 'allow-forms allow-pointer-lock allow-same-origin allow-scripts allow-top-navigation');
-                    break;  
+                    break;
                 }
                 return;
             }
@@ -172,14 +172,14 @@ function ADChange() {
             for (const el of scripts) {
                 if (site.patterns.some(pat => el.outerHTML.includes(pat))) {
                     el.remove();
-                    break; 
+                    break;
                 }
             }
-            return;  
+            return;
         }
     }
 
-    for (const el of scripts) {        
+    for (const el of scripts) {
         if (scriptPattern.test(el.outerHTML)) {
             el.remove();
         }
@@ -254,11 +254,11 @@ const SiteHandlers = [
                 item.removeAttribute('onmouseover')
             })
         }
-    },    
+    },
     {
         regex: /eyny\.com\/forum\.php\?mod=forumdisplay/,
-        handler: function (node) {        
-            
+        handler: function (node) {
+
             const displayMode = document.querySelector('div#threadlist.tl div.th table tbody tr td.by a.chked') ? 'yes' : 'no';
             if (displayMode && displayMode === 'yes') {
                 const imageModeItems = [...node.querySelectorAll('div#threadlist div ul li h3.ptn a')]
@@ -313,6 +313,28 @@ const SiteHandlers = [
                 ADLink.closest('div').remove()
             }
         }
+    },
+    {
+        regex: /xhamster\.com/,
+        handler: function (node) {
+            const matchingUses = Array.from(node.querySelectorAll('use')).filter((el) => {
+                const href = el.getAttribute('href') || el.getAttribute('xlink:href') || '';
+                return href.includes('flags.base');
+            });
+
+            // 해당 <use>를 감싸는 .video-thumb 요소들만 가져오기
+            const matchingThumbs = matchingUses
+                .map((el) => el.closest('.video-thumb'))
+                .filter(Boolean);
+
+                ADLink = matchingThumbs;
+            if (matchingThumbs.length > 0) {
+                matchingThumbs.forEach((thumb) => {
+                    console.log('Removing element:', thumb);
+                    thumb.remove();
+                });
+            }
+        }
     }
 ]
 
@@ -331,7 +353,7 @@ function ADRemover(node) {
     // [추가됨] DOM 변경 시에도 img 태그의 onload 리다이렉트 검사 실행
     removeImgOnloadRedirect(node);
 
-    
+
     if (ADTag) {
         ADTag.forEach(function (item) {
             var removeDoms = [...node.querySelectorAll(item)]
@@ -445,7 +467,7 @@ const observer = new MutationObserver(mutations => {
     mutations.forEach(mutation => {
         for (const added of mutation.addedNodes) {
             if (added.nodeType === Node.ELEMENT_NODE) {
-                ADRemover(added)  
+                ADRemover(added)
             }
         }
     })
