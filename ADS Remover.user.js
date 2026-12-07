@@ -313,29 +313,7 @@ const SiteHandlers = [
                 ADLink.closest('div').remove()
             }
         }
-    },
-    {
-        regex: /xhamster\.com/,
-        handler: function (node) {
-            const matchingUses = Array.from(node.querySelectorAll('use')).filter((el) => {
-                const href = el.getAttribute('href') || el.getAttribute('xlink:href') || '';
-                return href.includes('flags.base');
-            });
-
-            // 해당 <use>를 감싸는 .video-thumb 요소들만 가져오기
-            const matchingThumbs = matchingUses
-                .map((el) => el.closest('.video-thumb'))
-                .filter(Boolean);
-
-                ADLink = matchingThumbs;
-            if (matchingThumbs.length > 0) {
-                matchingThumbs.forEach((thumb) => {
-                    console.log('Removing element:', thumb);
-                    thumb.remove();
-                });
-            }
-        }
-    }
+    },    
 ]
 
 function ADRemover(node) {
@@ -461,6 +439,25 @@ const SiteMutationHandlers = [
             })
         }
     },
+    {
+        regex: /xhamster\.com/,
+        handler: () => {
+            const matchingUses = Array.from(document.querySelectorAll('a[href*="https://xhamster.com/ff/out"]'));
+            const matching = matchingUses
+                .map((el) => el.closest('.video-thumb'))
+                .filter(Boolean);
+            if (matching.length > 0) {
+                matching.forEach((el) => {
+                    console.log('Removing element:', el);
+                    el.remove();
+                });
+            }
+            const dots = Array.from(document.querySelectorAll('div.dots-loader'));
+            dots.forEach((dot) => {
+                dot.remove();
+            });
+        }
+    }
 ]
 
 const observer = new MutationObserver(mutations => {
