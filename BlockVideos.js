@@ -37,7 +37,7 @@
         {
             host: 'xhamster.com',
             cardSelector: 'div.mixed-section div.thumb-list div.video-thumb',
-            titleSelector: 'div.video-thumb-info > div > a.video-thumb-info__name',
+            titleSelector: 'div.video-thumb-info div a[title]',
             channelSelector: 'div.video-uploader-data a.video-uploader__name',
             insertSelector: 'div.video-thumb-info',
             className: 'hiddenbox'
@@ -53,24 +53,22 @@
 
 
 
-    // 새로 추가되어 처리가 필요한 요소들을 모아두는 큐(Set)
-    const pendingNodes = new Set();
-    let idleHandle = null;
-    let observerSettleTimer = null;
-    const observerQuietPeriod = 1000;
+    const cardsWaitingForTitle = new Set();
+    const cardObserver = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+            if (!entry.isIntersecting) return;
 
-    // requestIdleCallback 호환성 폴리필 (지원하지 않는 브라우저 대응)
-    const scheduleIdle = window.requestIdleCallback
-        ? (cb, options) => window.requestIdleCallback(cb, options)
-        : function (cb) {
-            return window.setTimeout(() => {
-                cb({ timeRemaining: () => 50, didTimeout: false });
-            }, 50);
-        };
+            const card = entry.target;
+            cardObserver.unobserve(card);
+            if (!card.isConnected || card.dataset.tmProcessed === 'true') return;
 
-    const cancelIdle = window.cancelIdleCallback
-        ? id => window.cancelIdleCallback(id)
-        : id => window.clearTimeout(id);
+            if (card.querySelector(currentConfig.titleSelector)) {
+                processCard(card);
+            } else {
+                cardsWaitingForTitle.add(card);
+            }
+        });
+    }, { rootMargin: '0px 0px 100px 0px' });
 
     function saveFilters() {
         GM_setValue(STORAGE_KEY, filters);
@@ -87,8 +85,6 @@
         console.log('Card hidden:', card);
 
     }
-
-    // 뷰포트 하단 200px 감지 Observer
 
     function processCard(card, force = false) {
         if (!card || !(card instanceof HTMLElement)) return;
@@ -160,53 +156,34 @@
         }
     }
 
-    function enqueueCardsFromNode(node) {
+    function observeCardsFromNode(node) {
         const element = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
-        if (!element) return false;
+        if (!element) return;
 
-        let foundCard = false;
+        const cards = new Set();
         const containingCard = element.closest(currentConfig.cardSelector);
-        if (containingCard && containingCard.dataset.tmProcessed !== 'true') {
-            pendingNodes.add(containingCard);
-            foundCard = true;
-        }
+        if (containingCard) cards.add(containingCard);
 
         element.querySelectorAll(currentConfig.cardSelector).forEach(card => {
-            if (card.dataset.tmProcessed === 'true') return;
-            pendingNodes.add(card);
-            foundCard = true;
+            cards.add(card);
         });
 
-        return foundCard;
-    }
-
-    // 3. Idle 상태일 때 큐에 쌓인 요소 일괄 처리
-    function processBatchInIdle(deadline) {
-        idleHandle = null;
-        // 브라우저의 여유 시간이 남아있거나, 대기 시간이 만료(didTimeout)되었을 때 실행
-        while ((deadline.timeRemaining() > 0 || deadline.didTimeout) && pendingNodes.size > 0) {                        
-            const node = pendingNodes.values().next().value;
-            pendingNodes.delete(node);
-
-            if (!node || !node.isConnected || node.dataset.tmProcessed === 'true') continue;
-            processCard(node);
-        }
-
-        // 아직 처리할 항목이 남아있다면 다음 Idle 타임에 이어서 실행
-        if (pendingNodes.size > 0) {            
-            idleHandle = scheduleIdle(processBatchInIdle, { timeout: 1000 });
-        } else {
-            idleHandle = null;
-        }
+        cards.forEach(card => {
+            if (card.dataset.tmProcessed !== 'true' && !cardsWaitingForTitle.has(card)) {
+                cardObserver.observe(card);
+            }
+        });
     }
 
     // 초기 실행 시 기존 카드를 처리한다.
     function scanAllExistingCards() {
-        const safeClass = CSS.escape(currentConfig.className);
-        const selector = `${currentConfig.cardSelector}:not(.${safeClass})`;
-        const cards = document.querySelectorAll(selector);
-        cards.forEach(card => pendingNodes.add(card));
-        idleHandle = scheduleIdle(processBatchInIdle, { timeout: 1000 });
+        document.querySelectorAll(currentConfig.cardSelector).forEach(card => {
+            if (card.querySelector(currentConfig.titleSelector)) {
+                processCard(card, true);
+            } else if (card.dataset.tmProcessed !== 'true') {
+                cardsWaitingForTitle.add(card);
+            }
+        });
     }
 
     function reprocessExistingCards() {
@@ -861,28 +838,26 @@
 
 
     const observer = new MutationObserver((mutations) => {
-        let hasRelevantChanges = false;
-
         for (const mutation of mutations) {
             for (const node of mutation.addedNodes) {
-                if (enqueueCardsFromNode(node)) hasRelevantChanges = true;
+                const element = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
+                const containingCard = element && element.closest(currentConfig.cardSelector);
+                if (
+                    containingCard &&
+                    containingCard.querySelector(currentConfig.titleSelector)
+                ) {
+                    if (cardsWaitingForTitle.has(containingCard)) {
+                        cardsWaitingForTitle.delete(containingCard);
+                    }
+                    processCard(containingCard, true);
+                }
+                observeCardsFromNode(node);
             }
         }
 
-        if (!hasRelevantChanges) return;
-
-        if (observerSettleTimer !== null) clearTimeout(observerSettleTimer);
-        if (idleHandle !== null) {
-            cancelIdle(idleHandle);
-            idleHandle = null;
-        }
-
-        observerSettleTimer = setTimeout(() => {
-            observerSettleTimer = null;            
-            if (pendingNodes.size > 0 && idleHandle === null) {
-                idleHandle = scheduleIdle(processBatchInIdle, { timeout: 1000 });
-            }
-        }, observerQuietPeriod);
+        cardsWaitingForTitle.forEach(card => {
+            if (!card.isConnected) cardsWaitingForTitle.delete(card);
+        });
     });
 
 
@@ -894,7 +869,7 @@
         // Observer 관찰 시작
         observer.observe(document.body, { childList: true, subtree: true });
 
-        // 초기 실행
+        // 초기 페이지의 기존 카드는 IntersectionObserver와 별도로 모두 처리한다.
         scanAllExistingCards();
 
         // 메뉴 등록
