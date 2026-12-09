@@ -45,6 +45,10 @@ function ByPassR18Authentication() {
                 document.cookie = `${cookiePrefix}_agree=576; Domain=.eyny.com; path=/`;
                 document.cookie = `${cookiePrefix}_atarget=1; Domain=.eyny.com; path=/`;
             }
+            const forumFid = getUriWithParam(location, {filter: "fid"});
+            if(forumFid){
+                document.cookie = `${cookiePrefix}_forumdefstyle${forumFid}=1; Domain=.eyny.com; path=/`;
+            }
         }
     }
 }

@@ -5,6 +5,7 @@
 // @description  Automatically retries loading failed images by checking their existence with GM_xmlhttpRequest.
 // @author       Your Name
 // @match        *://*/*
+// @exclude      /^https://([\\w]+\\.)?(xhamster|xhaccess|xhamster19)\\.(com|desi)/
 // @grant        GM_xmlhttpRequest
 // @connect      *
 // @run-at       document-body
