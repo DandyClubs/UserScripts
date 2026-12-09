@@ -24,7 +24,7 @@
             titleSelector: 'div.vidTitleWrapper span.title a, div.thumbnail-info span.title a',
             channelSelector: 'div.usernameWrap a',
             insertSelector: 'div.vidTitleWrapper, div.thumbnail-info',
-            className: 'hidden'
+            className: 'hidden',            
         },
         {
             host: 'xvideos.com',
@@ -32,7 +32,7 @@
             titleSelector: 'div.thumb-under p.title a',
             channelSelector: 'p.metadata span.bg span a span.name',
             insertSelector: 'p.metadata',
-            className: 'hidden'
+            className: 'hidden',            
         },
         {
             host: 'xhamster.com',
@@ -40,14 +40,14 @@
             titleSelector: 'div.video-thumb-info div a[title]',
             channelSelector: 'div.video-uploader-data a.video-uploader__name',
             insertSelector: 'div.video-thumb-info',
-            className: 'hiddenbox'
+            className: 'hiddenbox',
         }
     ];
 
-    const currentConfig = SITE_CONFIGS.find(cfg => location.hostname.includes(cfg.host));
-    if (!currentConfig) return;
+    const siteConfig = SITE_CONFIGS.find(cfg => location.hostname.includes(cfg.host));
+    if (!siteConfig) return;
 
-    const STORAGE_KEY = `video_filters_${currentConfig.host}`;
+    const STORAGE_KEY = `video_filters_${siteConfig.host}`;
     let filters = GM_getValue(STORAGE_KEY, { channels: [], titles: [] });
     let filtersNeedRefresh = false;
 
@@ -64,7 +64,7 @@
     // 카드를 숨기는 공통 처리 함수
     function hideCard(card) {
         if (!card) return;
-        const className = currentConfig.className || 'hiddenbox';
+        const className = siteConfig.className || 'hiddenbox';
         card.dataset.tmFilterBlocked = 'true';
         card.classList.add(className);
         console.log('Card hidden:', card);
@@ -72,19 +72,22 @@
     }
 
     function processCard(card, force = false) {
-        if (!card || !(card instanceof HTMLElement)) return;
+        if (!card) return;
+
         if (
-            card.classList.contains(currentConfig.className) ||
+            card.classList.contains(siteConfig.className) ||
             card.style.display === 'none' ||
             (!force && (card.offsetParent === null || card.dataset.tmProcessed === 'true'))
         ) {
             return;
         }
 
-        const titleEl = card.querySelector(currentConfig.titleSelector);
-        const channelEl = card.querySelector(currentConfig.channelSelector);
+        const titleEl = card.querySelector(siteConfig.titleSelector);
+        const channelEl = card.querySelector(siteConfig.channelSelector);
         const titleText = titleEl ? titleEl.textContent.trim() : '';
         const channelText = channelEl ? channelEl.textContent.trim() : '';
+
+
 
         const matchedChannel = filters.channels.find(ch =>
             ch && channelText.toLowerCase() === ch.toLowerCase()
@@ -127,15 +130,15 @@
     // 3. 카드 mouseenter 시 실행할 동적 검사 및 버튼 주입
     function handleCardHover(card) {
         // 이미 차단된 요소거나 버튼이 이미 존재하는 경우 스킵
-        if (card.classList.contains(currentConfig.className) || card.querySelector('.tm-block-btn-container')) return;
+        if (card.classList.contains(siteConfig.className) || card.querySelector('.tm-block-btn-container')) return;
 
-        const titleEl = card.querySelector(currentConfig.titleSelector);
-        const channelEl = card.querySelector(currentConfig.channelSelector);
+        const titleEl = card.querySelector(siteConfig.titleSelector);
+        const channelEl = card.querySelector(siteConfig.channelSelector);
         const titleText = titleEl ? titleEl.textContent.trim() : '';
         const channelText = channelEl ? channelEl.textContent.trim() : '';
 
         // 지연 로딩된 insertEl 동적 재탐색
-        const insertEl = card.querySelector(currentConfig.insertSelector);
+        const insertEl = card.querySelector(siteConfig.insertSelector);
         if (insertEl) {
             injectBlockButton(card, insertEl, channelText, titleText);
         }
@@ -146,16 +149,16 @@
         if (!element) return;
 
         const cards = new Set();
-        const containingCard = element.closest(currentConfig.cardSelector);
+        const containingCard = element.closest(siteConfig.cardSelector);
         if (containingCard) cards.add(containingCard);
 
-        element.querySelectorAll(currentConfig.cardSelector).forEach(card => {
+        element.querySelectorAll(siteConfig.cardSelector).forEach(card => {
             cards.add(card);
         });
 
         cards.forEach(card => {
             if (card.dataset.tmProcessed !== 'true' && !cardsWaitingForTitle.has(card)) {
-                if (card.querySelector(currentConfig.titleSelector)) {
+                if (card.querySelector(siteConfig.titleSelector)) {
                     processCard(card);
                 } else {
                     cardsWaitingForTitle.add(card);
@@ -166,8 +169,8 @@
 
     // 초기 실행 시 기존 카드를 처리한다.
     function scanAllExistingCards() {
-        document.querySelectorAll(currentConfig.cardSelector).forEach(card => {
-            if (card.querySelector(currentConfig.titleSelector)) {
+        document.querySelectorAll(siteConfig.cardSelector).forEach(card => {
+            if (card.querySelector(siteConfig.titleSelector)) {
                 processCard(card, true);
             } else if (card.dataset.tmProcessed !== 'true') {
                 cardsWaitingForTitle.add(card);
@@ -176,11 +179,11 @@
     }
 
     function reprocessExistingCards() {
-        const cards = Array.from(document.querySelectorAll(currentConfig.cardSelector));
+        const cards = Array.from(document.querySelectorAll(siteConfig.cardSelector));
 
         cards.forEach(card => {
             if (card.dataset.tmFilterBlocked === 'true') {
-                card.classList.remove(currentConfig.className);
+                card.classList.remove(siteConfig.className);
                 delete card.dataset.tmFilterBlocked;
             }
         });
@@ -203,7 +206,7 @@
         const btn = document.createElement('button');
         btn.className = 'tm-block-btn';
         btn.innerHTML = '🚫';
-        btn.title = `${currentConfig.host} 차단 설정`;
+        btn.title = `${siteConfig.host} 차단 설정`;
 
         btn.addEventListener('click', (e) => {
             e.stopPropagation();
@@ -301,8 +304,8 @@
         toggle.className = 'tm-filter-manager-toggle';
         toggle.type = 'button';
         toggle.textContent = '☰';
-        toggle.title = `${currentConfig.host} 필터 관리`;
-        toggle.setAttribute('aria-label', `${currentConfig.host} 필터 관리`);
+        toggle.title = `${siteConfig.host} 필터 관리`;
+        toggle.setAttribute('aria-label', `${siteConfig.host} 필터 관리`);
         toggle.setAttribute('aria-expanded', 'false');
 
         const panel = document.createElement('section');
@@ -313,7 +316,7 @@
         const header = document.createElement('div');
         header.className = 'tm-filter-manager-header';
         const heading = document.createElement('strong');
-        heading.textContent = `${currentConfig.host} 필터 관리`;
+        heading.textContent = `${siteConfig.host} 필터 관리`;
         header.appendChild(heading);
 
         const list = document.createElement('div');
@@ -590,7 +593,7 @@
             transition: opacity 0.2s ease-in-out;
             pointer-events: auto !important;
         }
-        ${currentConfig.cardSelector}:hover .tm-block-btn-container {
+        ${siteConfig.cardSelector}:hover .tm-block-btn-container {
             opacity: 1 !important;
         }
         .tm-block-btn {
@@ -830,15 +833,15 @@
         for (const mutation of mutations) {
             for (const node of mutation.addedNodes) {
                 const element = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
-                const containingCard = element && element.closest(currentConfig.cardSelector);
+                const card = element && element.closest(siteConfig.cardSelector) ? element.closest(siteConfig.cardSelector) : null;
                 if (
-                    containingCard &&
-                    containingCard.querySelector(currentConfig.titleSelector)
+                    card &&
+                    card.querySelector(siteConfig.titleSelector)
                 ) {
-                    if (cardsWaitingForTitle.has(containingCard)) {
-                        cardsWaitingForTitle.delete(containingCard);
+                    if (cardsWaitingForTitle.has(card)) {
+                        cardsWaitingForTitle.delete(card);
                     }
-                    processCard(containingCard, true);
+                    processCard(card, true);
                 }
                 observeCardsFromNode(node);
             }
@@ -855,20 +858,21 @@
         document.head.appendChild(style);
         createFilterManager();
 
-        // Observer 관찰 시작
-        observer.observe(document.body, { childList: true, subtree: true });
-
-        // 초기 페이지의 기존 카드는 IntersectionObserver와 별도로 모두 처리한다.
         scanAllExistingCards();
 
+        observer.observe(document, { childList: true, subtree: true });
+
         // 메뉴 등록
-        GM_registerMenuCommand(`현재 사이트(${currentConfig.host}) 필터 초기화`, () => {
-            if (confirm(`[${currentConfig.host}]의 모든 필터를 초기화하시겠습니까?`)) {
+        GM_registerMenuCommand(`현재 사이트(${siteConfig.host}) 필터 초기화`, () => {
+            if (confirm(`[${siteConfig.host}]의 모든 필터를 초기화하시겠습니까?`)) {
                 GM_setValue(STORAGE_KEY, { channels: [], titles: [] });
                 location.reload();
             }
         });
     }, { once: true });
+
+
+
 
 
 })();

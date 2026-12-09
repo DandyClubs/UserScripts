@@ -224,7 +224,7 @@ document.addEventListener("DOMContentLoaded", function() {
 }, { once: true });
 
 
-var onEventAutoPagerize, node;
+let onEventAutoPagerize, node;
 document.addEventListener('AutoPagerize_DOMNodeInserted',onEventAutoPagerize = function(e){
     node = e.target;
     initVisitedListeners(node);
