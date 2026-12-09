@@ -36,7 +36,7 @@
         },
         {
             host: 'xhamster.com',
-            cardSelector: 'div.mixed-section div.thumb-list div.video-thumb',
+            cardSelector: 'div.thumb-list div.video-thumb',
             titleSelector: 'div.video-thumb-info div a[title]',
             channelSelector: 'div.video-uploader-data a.video-uploader__name',
             insertSelector: 'div.video-thumb-info',
@@ -54,21 +54,6 @@
 
 
     const cardsWaitingForTitle = new Set();
-    const cardObserver = new IntersectionObserver(entries => {
-        entries.forEach(entry => {
-            if (!entry.isIntersecting) return;
-
-            const card = entry.target;
-            cardObserver.unobserve(card);
-            if (!card.isConnected || card.dataset.tmProcessed === 'true') return;
-
-            if (card.querySelector(currentConfig.titleSelector)) {
-                processCard(card);
-            } else {
-                cardsWaitingForTitle.add(card);
-            }
-        });
-    }, { rootMargin: '0px 0px 0px 0px' });
 
     function saveFilters() {
         GM_setValue(STORAGE_KEY, filters);
@@ -170,7 +155,11 @@
 
         cards.forEach(card => {
             if (card.dataset.tmProcessed !== 'true' && !cardsWaitingForTitle.has(card)) {
-                cardObserver.observe(card);
+                if (card.querySelector(currentConfig.titleSelector)) {
+                    processCard(card);
+                } else {
+                    cardsWaitingForTitle.add(card);
+                }
             }
         });
     }
