@@ -24,7 +24,7 @@
             titleSelector: 'div.vidTitleWrapper span.title a, div.thumbnail-info span.title a',
             channelSelector: 'div.usernameWrap a',
             insertSelector: 'div.vidTitleWrapper, div.thumbnail-info',
-            className: 'hidden',            
+            className: 'hidden',
         },
         {
             host: 'xvideos.com',
@@ -32,7 +32,7 @@
             titleSelector: 'div.thumb-under p.title a',
             channelSelector: 'p.metadata span.bg span a span.name',
             insertSelector: 'p.metadata',
-            className: 'hidden',            
+            className: 'hidden',
         },
         {
             host: 'xhamster.com',
@@ -72,7 +72,8 @@
     }
 
     function processCard(card, force = false) {
-        if (!card) return;
+
+        if (!card || !(card instanceof Element)) return;
 
         if (
             card.classList.contains(siteConfig.className) ||
@@ -86,8 +87,6 @@
         const channelEl = card.querySelector(siteConfig.channelSelector);
         const titleText = titleEl ? titleEl.textContent.trim() : '';
         const channelText = channelEl ? channelEl.textContent.trim() : '';
-
-
 
         const matchedChannel = filters.channels.find(ch =>
             ch && channelText.toLowerCase() === ch.toLowerCase()
@@ -870,9 +869,6 @@
             }
         });
     }, { once: true });
-
-
-
 
 
 })();
