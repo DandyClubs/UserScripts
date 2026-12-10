@@ -73,7 +73,7 @@
 
     function processCard(card, force = false) {
 
-        if (!card || !(card instanceof Element)) return;
+        if (card?.nodeType === Node.ELEMENT_NODE) return;
 
         if (
             card.classList.contains(siteConfig.className) ||
