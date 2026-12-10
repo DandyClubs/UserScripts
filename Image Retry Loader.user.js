@@ -810,7 +810,7 @@
         } else {
             lastQueuedByDomain = null;
         }
-        
+
         const shouldDelay = retryQueue.length === 0 || /(?:^|\.)pixhost\.(?:to|cc)$/i.test(queuedDomain) || (isProxyUrl(queuedDomain) && queuedDomain === lastQueuedByDomain);
 
         retryQueue.push({ imgElement, reason, shouldDelay });
@@ -1209,7 +1209,7 @@
         .filter(Boolean)
         .join('|');
 
-    function isListImage(img) {
+    async function isListImage(img) {
 
         if (!img || !img.isConnected) return false;
         if (img.dataset.isFixing) return false;
@@ -1240,6 +1240,15 @@
         if (!rawSrc || rawSrc.startsWith('blob:') || rawSrc.startsWith('data:') || rawSrc.startsWith('https://cm-exchange.toast.com/pixel')) {
             console.warn(`[Skip] 이미지 src가 비어있거나 blob/data URL입니다: ${rawSrc}`, img);
             return false;
+        }
+
+        const alreadyProxy = localStorage.getItem(getProxyUrlCacheKey(rawSrc));
+        if (alreadyProxy) {
+            const check = await getCachedProxyUrl(rawSrc);
+            if (check) {
+                img.src = check;
+                return false;
+            }
         }
 
         if (rawSrc.startsWith('https:///e/attach')) {
