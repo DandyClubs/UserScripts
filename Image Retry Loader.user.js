@@ -1243,8 +1243,8 @@
         }
 
         const alreadyProxy = localStorage.getItem(getProxyUrlCacheKey(rawSrc));
-        if (alreadyProxy) {            
-            const check = await getCachedProxyUrl(rawSrc);            
+        if (alreadyProxy) {
+            const check = await getCachedProxyUrl(rawSrc);
             if (check) {
                 img.src = check;
                 return false;
