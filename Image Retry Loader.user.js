@@ -1243,12 +1243,19 @@
             return false;
         }
 
-        const alreadyProxy = localStorage.getItem(getProxyUrlCacheKey(rawSrc));
-        if (alreadyProxy) {
-            const check = await getCachedProxyUrl(rawSrc);
-            if (check) {
-                img.src = check;
-                return true;
+        const imageDomain = extractRootDomain(rawSrc).toLowerCase();
+        if (imageDomain) {
+            const storageKey = `${SUCCESSFUL_PROXY_STORAGE_PREFIX}${imageDomain}`;
+            const saved = successfulProxyByDomain.get(imageDomain) || GM_getValue(storageKey);
+            if (saved) {
+                const alreadyProxy = localStorage.getItem(getProxyUrlCacheKey(rawSrc));
+                if (alreadyProxy) {
+                    const check = await getCachedProxyUrl(rawSrc);
+                    if (check) {
+                        img.src = check;
+                        return true;
+                    }
+                }
             }
         }
 
