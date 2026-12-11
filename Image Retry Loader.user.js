@@ -1246,8 +1246,8 @@
         if (alreadyProxy) {
             const check = await getCachedProxyUrl(rawSrc);
             if (check) {
-                img.src = check;
-                return false;
+                img.src = check;      
+                return true;          
             }
         }
 
