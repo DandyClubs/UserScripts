@@ -75,16 +75,12 @@
             }
         };
 
-        let isTicking = false;
+        let saveTimer;
         window.addEventListener('scroll', () => {
-            if (!isTicking) {
-                window.requestAnimationFrame(() => {
-                    saveScrollPosition();
-                    isTicking = false;
-                });
-                isTicking = true;
-            }
+            window.clearTimeout(saveTimer);
+            saveTimer = window.setTimeout(saveScrollPosition, 500);
         }, { passive: true });
+
         window.addEventListener('pagehide', saveScrollPosition);
         clearPreviousPagePosition();
 
