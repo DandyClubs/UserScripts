@@ -31,6 +31,8 @@
         top: '10px',
         right: '10px',
         height: 'auto',
+        maxHeight: 'calc(100vh - 20px)',
+        maxWidth: '650px',
         backgroundColor: 'rgba(20, 20, 20, 0.75)',
         backdropFilter: 'blur(10px)',
         webkitBackdropFilter: 'blur(10px)',
@@ -38,6 +40,7 @@
         boxShadow: '-4px 0 20px rgba(0, 0, 0, 0.3)',
         zIndex: '99999',
         overflowY: 'auto',
+        overscrollBehavior: 'contain',
         borderRadius: '15px',
         boxSizing: 'border-box',
 
@@ -108,7 +111,7 @@
 
             // width-wrap 요소 중앙 정렬 스타일 강제 적용
             commentContent.style.margin = '0 auto';
-            commentContent.style.width = '100%'; // 필요시 원하는 너비(예: '90%')로 조절 가능
+            commentContent.style.width = '100%'; // 필요시 원하는 너비(예: '90%')로 조절 가능            
         }
     }
 
