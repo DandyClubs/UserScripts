@@ -6,6 +6,7 @@
 // @author       Your Name
 // @match        *://*/*
 // @exclude      https://xhamster.com/*
+// @exclude      https://jgirl.org/*
 // @grant        GM_xmlhttpRequest
 // @connect      *
 // @run-at       document-body
