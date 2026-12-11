@@ -29,9 +29,9 @@
     // 재시도 간격 및 횟수
     const RETRY_INTERVAL = 5000;
     const MAX_RETRY_COUNT = 3;
-    const LOAD_TIMEOUT = 20000;
+    const LOAD_TIMEOUT = 30000;
     const DECODE_TIMEOUT = 5000; // 개별 디코딩 처리 타임아웃
-    const PROXY_LOAD_TIMEOUT = 20000;
+    const PROXY_LOAD_TIMEOUT = 30000;
 
     const tryProxy = ['https://wsrv.nl/?url=', 'https://proxy.duckduckgo.com/iu/?u='];
     const SUCCESSFUL_PROXY_STORAGE_PREFIX = 'successfulProxy:';
