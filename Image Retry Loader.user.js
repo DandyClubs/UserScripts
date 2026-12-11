@@ -379,7 +379,6 @@
 
             img.addEventListener('load', onLoad);
             img.addEventListener('error', onError);
-
         });
     }
 
