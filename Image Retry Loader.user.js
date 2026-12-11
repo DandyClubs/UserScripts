@@ -1397,7 +1397,7 @@
     document.addEventListener("DOMContentLoaded", () => {
         cleanOldBadLinks();
         cleanProxyUrlCache();
-        document.querySelectorAll('img').forEach(img => {
+        [...document.querySelectorAll('img')].forEach(img => {
             checkImageVisibility(img);
         });
 
