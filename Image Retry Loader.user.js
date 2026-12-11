@@ -1216,6 +1216,7 @@
         if (img.closest('.hiddenbox')) return false;
         if (img.closest('.viewer-container')) return false;
         if (img.closest('div.preview-parent section.preview div.preview-container figure.figure')) return false;
+        if (img.dataset.slider) return false;
 
 
         let rawSrc = img.src;
@@ -1246,8 +1247,8 @@
         if (alreadyProxy) {
             const check = await getCachedProxyUrl(rawSrc);
             if (check) {
-                img.src = check;      
-                return true;          
+                img.src = check;
+                return true;
             }
         }
 
