@@ -553,7 +553,7 @@ const RegexFrom = (strings, flags) =>
         flags
     );
 
-
+const RemoveContentEx = RegexFrom(RemoveContentText.split(/\r?\n/), 'gi');
 const SkipModelEx = RegexFrom(SkipModel.split(/\r?\n/), 'gi');
 const SkipWordEx = RegexFrom(SkipWord.split(/\r?\n/), 'gi');
 
@@ -3217,17 +3217,20 @@ function CheckSkipTitle(rawTitle) {
     if (!rawTitle) return false;  // Early exit if no title
 
     // Find skip word/model matches
+    let RM = rawTitle.match(RemoveContentEx) || [];
     let WM = rawTitle.match(SkipWordEx) || [];
     let MM = rawTitle.match(SkipModelEx) || [];
 
-    console.log('rawTitle:', rawTitle, 'Skip Words:', WM, 'Skip Models:', MM);
+
+    console.log('rawTitle:', rawTitle, 'Remove Content:', RM, 'Skip Words:', WM, 'Skip Models:', MM);
 
     // Unique values to avoid duplicates
+    let R = [...new Set(RM)];
     let W = [...new Set(WM)];
     let M = [...new Set(MM)];
 
-    if (W.length || M.length) {
-        SkipTitle = [...W, ...M];
+    if (R.length || W.length || M.length) {
+        SkipTitle = [...R, ...W, ...M];
 
         // Create or update CopyState div for status
         let copyStateEl = document.querySelector('.CopyState');
@@ -3246,7 +3249,8 @@ function CheckSkipTitle(rawTitle) {
 
         // Show messages for skip words/models
         copyStateEl.innerText = '';
-        if (W.length) copyStateEl.innerText += 'Skip Word: ' + W.join('/');
+        if (R.length) copyStateEl.innerText += 'Remove Content: ' + R.join('/');
+        if (W.length) copyStateEl.innerText += (R.length ? '\n' : '') + 'Skip Word: ' + W.join('/');
         if (M.length) copyStateEl.innerText += (W.length ? '\n' : '') + 'Skip Model: ' + M.join('/');
         if (copyStateEl.innerText.trim()) {
             copyStateEl.classList.add('innerText');
