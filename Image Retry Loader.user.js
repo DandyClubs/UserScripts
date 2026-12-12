@@ -215,17 +215,41 @@
 
     const lazyImageQueue = new Queue();
     const queuedLazyImages = new WeakSet();
+    const checkingLazyImages = new WeakSet();
+    const pendingLazyImageChecks = new WeakSet();
+    const waitingForSrcImages = new WeakSet();
     const appliedCachedProxyUrls = new WeakMap();
 
-    const checkImageVisibility = (img) => {
-        if (!img?.isConnected && queuedLazyImages.has(img)) return;
-        if (isListImage(img)) {
-            queuedLazyImages.add(img);
-            img.setAttribute('loading', 'lazy');
-            lazyImageQueue.enqueue(img);
-            startLazyWorkers();
+    const checkImageVisibility = async (img) => {
+        if (!img?.isConnected || queuedLazyImages.has(img)) return;
+        if (!hasImageSource(img)) {
+            waitingForSrcImages.add(img);
+            return;
+        }
+        waitingForSrcImages.delete(img);
+
+        if (checkingLazyImages.has(img)) {
+            pendingLazyImageChecks.add(img);
+            return;
         }
 
+        checkingLazyImages.add(img);
+        try {
+            if (await isListImage(img) && img.isConnected && !queuedLazyImages.has(img)) {
+                queuedLazyImages.add(img);
+                img.setAttribute('loading', 'lazy');
+                lazyImageQueue.enqueue(img);
+                startLazyWorkers();
+            }
+        } catch (error) {
+            console.error('[ImageRetry] 이미지 검사 중 오류가 발생했습니다:', error, img);
+        } finally {
+            checkingLazyImages.delete(img);
+            if (pendingLazyImageChecks.has(img)) {
+                pendingLazyImageChecks.delete(img);
+                checkImageVisibility(img);
+            }
+        }
     };
 
     async function waitForImage(img, timeout) {
@@ -1032,6 +1056,19 @@
         const addSet = new Set();
         const removeSet = new Set();
         for (const mutation of mutationsList) {
+            if (mutation.type === 'attributes') {
+                if (mutation.attributeName === 'src' &&
+                    mutation.target.tagName === 'IMG' &&
+                    mutation.target.isConnected) {
+                    if (!hasImageSource(mutation.target)) {
+                        waitingForSrcImages.add(mutation.target);
+                    } else if (waitingForSrcImages.has(mutation.target)) {
+                        waitingForSrcImages.delete(mutation.target);
+                        addSet.add(mutation.target);
+                    }
+                }
+                continue;
+            }
             if (mutation.type !== 'childList') continue;
 
             mutation.removedNodes.forEach(node => {
@@ -1171,6 +1208,16 @@
         lazyAttributesMap[name] = true;
     });
 
+    function hasImageSource(img) {
+        const src = img.getAttribute('src');
+        if (src && src.trim()) return true;
+
+        for (const attr of img.attributes) {
+            if (lazyAttributesMap[attr.name] && attr.value.trim()) return true;
+        }
+        return false;
+    }
+
     const targetDomains = `
                 imagebam.com
                 fastpic.(org|ru|net)
@@ -1192,8 +1239,7 @@
 
     const tryProxyPattern = `
     gifyu.com
-    11img.com
-    imgccc.com
+    11img.com    
     casimages.com
     `.trim()
         .split('\n')
@@ -1400,7 +1446,12 @@
             checkImageVisibility(img);
         });
 
-        observer.observe(document.body, { childList: true, subtree: true });
+        observer.observe(document.body, {
+            childList: true,
+            subtree: true,
+            attributes: true,
+            attributeFilter: ['src']
+        });
         console.log('[ImageRetry] 스크립트 활성화 완료');
 
     }, { once: true });

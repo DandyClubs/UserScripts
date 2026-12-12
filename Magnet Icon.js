@@ -333,9 +333,24 @@ async function init() {
 
             await smartImageLoader(wrapper, currentLoader);
 
+            const imageState = [...wrapper.querySelectorAll('.image-masonry-item')].map((item, i) => {
+                const img = item.querySelector('img');
+                return {
+                    i,
+                    src: img?.src,
+                    complete: img?.complete,
+                    naturalWidth: img?.naturalWidth,
+                    naturalHeight: img?.naturalHeight
+                };
+            });
+
+            console.log(imageState);
+
             void wrapper.offsetWidth;
             const columnCount = imgCount > 2 ? 3 : 2;
             const maxHeight = imgCount === 1 ? 600 : 500;
+
+
             optimizeSingleLayout(wrapper, columnCount, maxHeight);
 
             if (currentLoader) currentLoader.remove();
