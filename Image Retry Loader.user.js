@@ -37,6 +37,7 @@
     const SUCCESSFUL_PROXY_STORAGE_PREFIX = 'successfulProxy:';
     const STORAGE_EXPIRATION = 5 * 24 * 60 * 60 * 1000;
     const BAD_URL_PREFIX = 'badUrl:';
+    const BAD_STORAGE_EXPIRATION = 24 * 60 * 60 * 1000;
     const PROXY_URL_CACHE_PREFIX = 'imageRetryProxyUrl:';
     const PROXY_URL_CACHE_EXPIRATION = 2 * 24 * 60 * 60 * 1000;
     const successfulProxyByDomain = new Map();
@@ -1275,7 +1276,7 @@
         return GM_getValue(BAD_URL_PREFIX + cleanUrl) !== undefined;
     }
 
-    function cleanOldBadLinks() {
+    function cleanOldStorageLinks() {
         const now = Date.now();
         const keys = GM_listValues();
 
@@ -1288,7 +1289,7 @@
                     GM_deleteValue(key);
                     console.log(`[Storage] 시간 경과 프록시 데이터 삭제: ${key}`);
                 }
-            } else if (now - savedTime > STORAGE_EXPIRATION) {
+            } else if (now - savedTime > BAD_STORAGE_EXPIRATION) {
                 GM_deleteValue(key);
                 console.log(`[Storage] 24시간 경과 데이터 삭제: ${key}`);
             }
@@ -1301,7 +1302,7 @@
     }
 
     document.addEventListener("DOMContentLoaded", () => {
-        cleanOldBadLinks();
+        cleanOldStorageLinks();
         cleanProxyUrlCache();
         [...document.querySelectorAll('img')].forEach(img => {
             checkImageVisibility(img);
