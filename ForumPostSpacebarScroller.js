@@ -44,64 +44,7 @@
         topOffset: 10
     };
 
-    function getScrollStorageKey(url) {
-        return `ForumPostSpacebarScroller:scroll:${url.pathname}${url.search}`;
-    }
-
-    const SCROLL_STORAGE_KEY = getScrollStorageKey(window.location);
-
-    function setupScrollRestoration() {
-        const clearPreviousPagePosition = () => {
-            if (!document.referrer) return;
-
-            try {
-                const previousPage = new URL(document.referrer);
-                if (previousPage.origin !== window.location.origin ||
-                    getScrollStorageKey(previousPage) === SCROLL_STORAGE_KEY) {
-                    return;
-                }
-
-                window.localStorage.removeItem(getScrollStorageKey(previousPage));
-            } catch (error) {
-                console.error('Failed to clear the previous page scroll position:', error);
-            }
-        };
-
-        const saveScrollPosition = () => {
-            try {
-                window.localStorage.setItem(SCROLL_STORAGE_KEY, String(window.pageYOffset));
-            } catch (error) {
-                console.error('Failed to save the scroll position:', error);
-            }
-        };
-
-        let saveTimer;
-        window.addEventListener('scroll', () => {
-            window.clearTimeout(saveTimer);
-            saveTimer = window.setTimeout(saveScrollPosition, 500);
-        }, { passive: true });
-
-        window.addEventListener('pagehide', saveScrollPosition);
-        clearPreviousPagePosition();
-
-        return () => {
-            let savedPosition;
-            try {
-                savedPosition = window.localStorage.getItem(SCROLL_STORAGE_KEY);
-            } catch (error) {
-                console.error('Failed to restore the scroll position:', error);
-                return;
-            }
-
-            if (savedPosition === null) return;
-
-            const scrollPosition = Number(savedPosition);
-            if (Number.isFinite(scrollPosition) && scrollPosition >= 0) {
-                window.scrollTo(0, scrollPosition);
-            }
-        };
-    }
-
+    
     // 문서 최상단 기준 절대 Y 좌표를 구하는 유틸리티 함수 (getBoundingClientRect 대체)
     function getAbsoluteTop(element) {
         let top = 0;
@@ -234,8 +177,7 @@
     }
 
     function init() {
-        const currentHost = window.location.hostname;
-        const restoreScrollPosition = setupScrollRestoration();
+        const currentHost = window.location.hostname;        
         const matched = SITE_CONFIGS.find(site => {
             if (site.hostPattern instanceof RegExp) {
                 return site.hostPattern.test(currentHost);
@@ -247,8 +189,7 @@
 
         const startScroller = () => {
             if (document.querySelector(finalConfig.postSelector)) {
-                new ForumScroller(finalConfig);
-                restoreScrollPosition();
+                new ForumScroller(finalConfig);                
                 return true;
             }
             return false;
