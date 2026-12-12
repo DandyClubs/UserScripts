@@ -360,6 +360,31 @@
         return len ? parseInt(len, 10) : null;
     }
 
+    function canLoadAsImage(url, timeout) {
+        return new Promise((resolve) => {
+            const image = new Image();
+            let finished = false;
+            const timer = setTimeout(() => finish(false), timeout);
+
+            function finish(loaded) {
+                if (finished) return;
+                finished = true;
+                clearTimeout(timer);
+                image.onload = null;
+                image.onerror = null;
+                resolve(loaded && imageDimensions(image));
+            }
+
+            image.onload = () => finish(true);
+            image.onerror = () => finish(false);
+            image.src = url;
+
+            if (image.complete) {
+                finish(imageDimensions(image));
+            }
+        });
+    }
+
     async function checkImage(url, options = {}) {
         const {
             timeout = 10000,
@@ -371,6 +396,12 @@
         const judged = judgeResponse(headResult, { minSize });
 
         if (judged.final) {
+            if (judged.result.reason === 'not_image') {
+                const size = getContentLength(headResult.res);
+                if ((size === null || size >= minSize) && await canLoadAsImage(url, timeout)) {
+                    return { exists: true, reason: 'image_decoded', size };
+                }
+            }
             return judged.result;
         }
 
