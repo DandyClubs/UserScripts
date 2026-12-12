@@ -350,9 +350,16 @@
         return false;
     }
 
-    function isImageResponse(response) {
-        const contentType = getHeader(response.responseHeaders, 'content-type');        
-        return contentType && (contentType.startsWith('image/') || contentType.startsWith('video/'));
+    function isContentTypeResponse(response) {
+        const contentType = getHeader(response.responseHeaders, 'content-type');   
+        if(contentType)     {
+            if(contentType.startsWith('image/')){
+                return 'image';
+            }else if(contentType.startsWith('video/')){
+                return 'video';
+            }
+        }
+        return false;
     }
 
     function getContentLength(response) {
@@ -611,11 +618,11 @@
             };
         }
 
-        const isImage = isImageResponse(res);
+        const isContentType = isContentTypeResponse(res);
         const size = getContentLength(res);
 
         if (status === 200 || status === 206 || status === 304) {
-            if (!isImage) {
+            if (!isContentType) {
                 return {
                     final: true,
                     result: { exists: false, reason: 'not_image' }
@@ -643,10 +650,10 @@
         }
 
         if (status === 403) {
-            if (isImage) {
+            if (isContentType) {
                 return {
                     final: true,
-                    result: { exists: true, reason: 'forbidden_but_image' }
+                    result: { exists: true, reason: 'forbidden' }
                 };
             }
 
@@ -808,6 +815,19 @@
 
             if (!blockProxy && !workingProxy && !exists && reason === 'Region restrictions') {
                 console.log('[ImageRetry] 지역 제한 감지, 프록시 이미지 로드 확인 중:', imgElementSrc, imgElement);
+                imgElement.dataset.loaded = "pending";
+                workingProxy = await findWorkingProxy(imgElementSrc);
+                if (workingProxy) {
+                    console.log('[ImageRetry] 로드 가능한 프록시를 적용합니다:', workingProxy);
+                } else {
+                    imgElement.dataset.loaded = "false";
+                    console.warn('[ImageRetry] 프록시 후보에서 이미지 로드에 실패했습니다:', imgElementSrc, imgElement);
+                    return;
+                }
+            }
+
+            if (!blockProxy && !workingProxy && exists && reason === 'forbidden') {
+                console.log('[ImageRetry] 403 제한 감지, 프록시 이미지 로드 확인 중:', imgElementSrc, imgElement);
                 imgElement.dataset.loaded = "pending";
                 workingProxy = await findWorkingProxy(imgElementSrc);
                 if (workingProxy) {
