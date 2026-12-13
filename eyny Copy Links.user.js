@@ -255,7 +255,7 @@ const siteRules = [
         passwordRegex: /(解壓密碼|解壓縮密碼)】[：:]?(.*?)\s*(.+)/,
         breakPoint: [
             // [소스코드 기반] 빨간색(#ff0000) font 태그 내부에 어떤 문자/문장/줄바꿈이 와도 중단점으로 감지
-           // /<font[^>]*size="\d"[^>]*>\s*<font[^>]*color="#ff0000"[^>]*>[\s\S]*?<\/font>\s*<\/font>/i,
+            // /<font[^>]*size="\d"[^>]*>\s*<font[^>]*color="#ff0000"[^>]*>[\s\S]*?<\/font>\s*<\/font>/i,
             /<font[^>]*style="background-color:red"[^>]*>[\s\S]*?<font[^>]*size="\d"[^>]*>\s*<strong>\w+<\/strong>\s*<\/font>\s*<\/font>/i,
             /<font[^>]*style="background-color:yellow"[^>]*>[\s\S]*?<font[^>]*size="\d"[^>]*>\s*\w+\s*<\/font>\s*<\/font>/i,
 
@@ -564,7 +564,7 @@ function autoFitImage(viewer, img) {
         ratio = vW / 2 / oW;
         alignTop = true;
     } else if (oH > vH) {
-        ratio = Math.min((vW * 0.90) / oW, (vH * 0.90) / oH);        
+        ratio = Math.min((vW * 0.90) / oW, (vH * 0.90) / oH);
     } else {
         viewer.scale(1.1, 1.1);
         return;
@@ -709,6 +709,14 @@ function MakeIcon() {
         const closeIcon = copyItemBox.querySelector('.CloseIcon');
         const thanksReplyIcon = copyItemBox.querySelector('.ThanksReply');
 
+        const textarea = document.querySelector("div.area textarea#fastpostmessage");
+        const submitButton = document.querySelector('form#fastpostform table tbody tr td.plc p.ptm.pnpost button#fastpostsubmit.pn.pnc.vm');
+        if (textarea && submitButton) {
+            thanksReplyIcon.style.visibility = 'visible';
+        }else{
+            thanksReplyIcon.style.visibility = 'hidden';
+        }
+
         const copyTitleArea = document.querySelector('div#postlist.pl table tbody tr td.plc.ptm.pbn h1.ts');
 
         const fontHeight = parseFloat(window.getComputedStyle(copyTitleArea).fontSize) / defaultFontSize;
@@ -730,8 +738,6 @@ function MakeIcon() {
 
         thanksReplyIcon.addEventListener("click", function (e) {
             e.preventDefault();
-            const textarea = document.querySelector("div.area textarea#fastpostmessage");
-            const submitButton = document.querySelector('form#fastpostform table tbody tr td.plc p.ptm.pnpost button#fastpostsubmit.pn.pnc.vm');
 
             if (textarea && submitButton) {
                 textarea.value = '謝謝大大分享讓我們有影片可以看';
