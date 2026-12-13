@@ -301,7 +301,7 @@ function extractTitles(rule) {
             if (child.nodeType === Node.TEXT_NODE) {
                 currentGroup.push(child);
             } else if (child.nodeType === Node.ELEMENT_NODE) {
-                if (child.nodeName === 'BR') {
+                if (child.nodeName === 'BR' || child.nodeName === 'HR') {
                     flushGroup();
                 } else if (child.nodeName === 'P') {
                     flushGroup();
