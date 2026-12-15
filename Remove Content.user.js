@@ -647,7 +647,7 @@ function observeDocument(targetDocument, processExistingContent = false) {
         startQueue();
     });
 
-    observer.observe(targetDocument.body, { childList: true, subtree: true });
+    observer.observe(targetDocument, { childList: true, subtree: true });
 }
 
 function observeIframe(iframe) {

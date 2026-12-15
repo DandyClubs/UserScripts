@@ -349,7 +349,7 @@ const sis001 = {
     ID: /normalthread/,
     RegexElement: /thread.+\.html|viewthread\.php/i,
     OpenTab: true,
-    Get: 'GetTitle',
+    Get: (el) => getQueryParam(el, 'tid'),
     SaveMode: 'indexedDB',
     OpenTabCount: 50,
 };
@@ -361,7 +361,7 @@ const sehuatang = {
     Class: 'xst',
     RegexElement: /thread.+\.html/,
     OpenTab: true,
-    Get: 'GetTitle',
+    Get: (el) => GetTitle(el),
     SaveMode: 'indexedDB',
     OpenTabCount: 50,
 };
@@ -373,7 +373,7 @@ const t66y = {
     Class: null,
     RegexElement: /htm_data.+\.html/,
     OpenTab: true,
-    Get: 'GetID',
+    Get: (el) => GetID(el),
     SaveMode: 'indexedDB',
     OpenTabCount: 50,
 };
@@ -386,7 +386,7 @@ const k2sporn = {
     Class: null,
     RegexElement: /\/\d{3,}.*.html/,
     OpenTab: false,
-    Get: 'GetTitle',
+    Get: (el) => GetTitle(el),
     SaveMode: 'ScriptStorage',
     OpenTabCount: 50,
 };
@@ -398,7 +398,7 @@ const k2sprn = {
     Class: null,
     RegexElement: /\/\d{3,}.*.html/,
     OpenTab: false,
-    Get: 'GetTitle',
+    Get: (el) => GetTitle(el),
     SaveMode: 'ScriptStorage',
     OpenTabCount: 50,
 };
@@ -410,7 +410,7 @@ const ultoporn = {
     Class: null,
     RegexElement: /\/\d{3,}.*.html/,
     OpenTab: false,
-    Get: 'GetTitle',
+    Get: (el) => GetTitle(el),
     SaveMode: 'ScriptStorage',
     OpenTabCount: 50,
 };
@@ -425,7 +425,7 @@ const hidefporn = {
     Class: null,
     RegexElement: /\/\d{3,}.*.html/,
     OpenTab: false,
-    Get: 'GetTitle',
+    Get: (el) => GetTitle(el),
     SaveMode: 'ScriptStorage',
     OpenTabCount: 50,
 };
@@ -437,7 +437,7 @@ const wetholefans = {
     Class: null,
     RegexElement: /\/\d{3,}.*.html/,
     OpenTab: false,
-    Get: 'GetTitle',
+    Get: (el) => GetTitle(el),
     SaveMode: 'ScriptStorage',
     OpenTabCount: 50,
 };
@@ -449,7 +449,7 @@ const foamgirl = {
     Class: null,
     RegexElement: /\d+\.html/,
     OpenTab: false,
-    Get: 'GetTitle',
+    Get: (el) => GetTitle(el),
     SaveMode: 'ScriptStorage',
     OpenTabCount: 50,
 };
@@ -461,7 +461,7 @@ const everia = {
     Class: null,
     RegexElement: /\/\d+\/\d+\/\d+\//,
     OpenTab: false,
-    Get: 'GetTitle',
+    Get: (el) => GetTitle(el),
     SaveMode: 'ScriptStorage',
     OpenTabCount: 50,
 };
@@ -477,7 +477,7 @@ const misskon = {
     Class: null,
     RegexElement: null,
     OpenTab: true,
-    Get: 'textContent',
+    Get: (el) => el.textContent.replace(/(\w)\.(com|net)/g, '$1').trim(),
     SaveMode: 'indexedDB',
     OpenTabCount: 50,
 };
@@ -742,6 +742,12 @@ const GetID = el => {
     return parts.length ? parts.pop().replace('.html', '') : '';
 };
 
+function getQueryParam(el, paramName) {  
+  if (!el.href) return null;
+  const url = new URL(el.href);
+  return url.searchParams.get(paramName);
+}
+
 
 let listenerId = GM_addValueChangeListener('NewItem', function (key, oldValue, newValue, remote) {
     if (remote) {
@@ -774,7 +780,6 @@ function checkVisited(node = Active.root) {
         );
 
         for (let el of checkLists) {
-            let linkInfo;
             el.classList.add('RecordHistory');
             if (authorEX.test(el.closest('tr')?.querySelector('td.author cite a')?.textContent)) {
                 el.classList.add('Skip');
@@ -786,13 +791,7 @@ function checkVisited(node = Active.root) {
             }
             if (skipClassNames.some(className => el.classList.contains(className))) continue;
 
-            if (Active.Get === 'GetID') {
-                linkInfo = GetID(el);
-            } else if (Active.Get === 'textContent') {
-                linkInfo = el.textContent.replace(/(\w)\.(com|net)/g, '$1').trim();
-            } else {
-                linkInfo = GetTitle(el);
-            }
+            const linkInfo = Active.Get(el);
             const linkInfoLower = linkInfo.toLowerCase();
             let T = visited.find(e => e.replace(/(\w)\.(com|net)/g, '$1').trim().toLowerCase().includes(linkInfoLower));
 
@@ -950,15 +949,7 @@ function getClearVisited(name) {
 
 async function SaveVisited(el) {
     const AddDate = new Date().toISOString().slice(0, 10);
-    let linkInfo;
-
-    if (Active.Get === 'GetID') {
-        linkInfo = GetID(el);
-    } else if (Active.Get === 'textContent') {
-        linkInfo = el.textContent.replace(/(\w)\.(com|net)/g, '$1').trim();
-    } else {
-        linkInfo = GetTitle(el);
-    }
+    const linkInfo = Active.Get(el);
 
     el.classList.add('visited');
 
