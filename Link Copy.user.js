@@ -1699,7 +1699,12 @@ const siteConfigs = [
         regex: /(avsake|avruby|peepxx)\.(net|com)\/\?p/,
         config: {
             copyOffsetAreaSelector: 'div.article_container h1',
-            downloadAreaSelector: 'div.article_container:nth-of-type(1) div.context div#post_content'
+            downloadAreaSelector: 'div.article_container:nth-of-type(1) div.context div#post_content',
+            postProcess: () => {
+                copyOffsetArea = document.querySelector('div.article_container h1');                
+                CopyTitle = copyOffsetArea?.textContent.trim() || '';                
+                CopyTitle = formatBracketedID(CopyTitle);
+            },
         }
     },
     {
@@ -4744,6 +4749,26 @@ function searchTerms(Text) {
     SearchWord[0] = SearchWord[0].replace(/[^[:alnum:]]/g, '').replace(/\s/g, '');
     SearchWord[0] = /\s-\s/.test(Text) ? SearchWord[0] : Text;
     return SearchWord.join(' ');
+}
+
+function formatBracketedID(str) {
+  // 문자열 맨 앞의 [내용]과 그 뒤의 나머지 텍스트를 분리
+  return str.replace(/^\[([^\]]+)\](.*)$/, (fullMatch, inside, rest) => {
+    const trimmedInside = inside.trim();
+
+    // [와 ] 사이 전체가 SearchID 패턴에 정확히 맞는지 확인 (^ ... $)
+    const exactIdPattern = new RegExp(`^${SearchID.source}$`);
+    const match = trimmedInside.match(exactIdPattern);
+
+    if (match) {
+      const id = match[1]; // 추출된 ID (예: abc-100)
+      const cleanRest = rest.trimStart();
+      return cleanRest ? `${id} ${cleanRest}` : id;
+    }
+
+    // SearchID에 해당하지 않으면 원래 문자열 유지
+    return fullMatch;
+  });
 }
 
 
