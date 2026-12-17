@@ -521,6 +521,8 @@ const skipFilterPatterns = [
     /subyshare\.com\/affiliate\//i,
     /bunfile\.com/i,
     /fastpic/i,
+    /imagetwist\.com/i,
+    /thumb/i,
     new RegExp(`${RootDomain}\\/`, 'i'),
 ];
 const DirectCopy = new RegExp('3xplanet|kbjme\\.com|hpav\\.tv|pornrips\\.cc|sharepornlink|javpop', 'i');
