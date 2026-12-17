@@ -1171,6 +1171,11 @@
             return false;
         }
 
+        if (/(?:^|\/)\.(?:jpe?g|png|gif|webp|bmp|avif|apng|svg|ico|tiff?|heic|heif|jxl|mp4|webm|mov|m4v|avi|mkv|flv|wmv|mpeg|mpg|3gp|ogv|ogg|ts|mts|m2ts)(?:[?#]|$)/i.test(rawSrc)) {
+            console.warn(`[Skip] 파일명이 없는 미디어 URL입니다: ${rawSrc}`, img);
+            return false;
+        }
+
         const imageDomain = extractRootDomain(rawSrc).toLowerCase();
         if (imageDomain) {
             const storageKey = `${SUCCESSFUL_PROXY_STORAGE_PREFIX}${imageDomain}`;
