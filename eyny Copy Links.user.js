@@ -213,6 +213,22 @@ const ROOT_DOMAIN = extractRootDomain(PAGE_URL);
 const SKIP_FILTER = new RegExp('rapidgator\\.net\\/folder\\/|windfiles\\.com|mypikpak\\.com|pricing\\?aff|mega\\.nz\\/aff|katfile\\..+\\/(free|users\\/)\\d+|developershome|md5file\\.com|attachment|premium|upgrade|javascript|search|SKIP|#$|^\\/|^(?=.*' + ROOT_DOMAIN + ').*$');
 const SKIP_CLASS_NAMES = ['adead_link', 'autohyperlink', 'social-icon'];
 const TITLE_EXPR = /(影片名稱|電子書名稱|檔案名稱|資源格式|影片名称|本片名稱)(.*)/;
+// 1) 라벨 앞부분(【影片名稱】： 등) 제거용
+const PREFIX_RE = new RegExp(
+  `^[\\s\\S]*?(?:${TITLE_KEYS.join('|')})\\s*】?\\s*[：:＝=\\-–—]*\\s*`
+);
+
+// 2) 제목 뒤 꼬리표(용량, 포맷 태그, 깨진 【9.15Gb 등) 제거용
+const SUFFIX_RE = new RegExp(
+  `(?:` +
+    `\\s*【\\s*\\d+(?:\\.\\d+)?\\s*(?:MB|GB|TB|M|G|Gb|Mb)(?:\\b|[^】]*$)` + // 【9.15Gb, 【影片大小...
+    `|\\s*【\\s*(?:影片大小|檔案大小|容量|格式)[^】]*】?.*$` +
+    `|\\s*[\\[\\(]\\s*(?:MP4|MKV|AVI|WMV|ISO|ZIP|RAR|7Z)[^\\]\\)]*[\\]\\)].*$` +
+    `|\\s+[@＠]?(?:KF|WF|無碼|有碼|中字|繁中|簡中).*$` +
+    `|\\s*$` +
+  `)`,
+  'i'
+);
 const SkipTitle = `@KF(無限速，KF更網域,舊檔址 katfile.com 改 katfile.cloud 即可)`;
 const containerSelector = 'div#postlist td[id^="postmessage"]';
 let titles = [];
@@ -250,8 +266,7 @@ const siteRules = [
         priority: ['3840', '1920', '1280', '720'],
         coverImage: '',
         useResolution: true,
-        getTitleRegex: /(?<=(影片名稱|電子書名稱|檔案名稱|資源格式|影片名称|本片名稱)】\s?[：:]?)(.*?)(?=(?:([【\d+(M|G)|[\(\[]MP4[@＠]KF[@＠]無碼|【影片大小).*$)?(?:$))/m,
-        getTitleMatchPoint: 0,
+        getPureTitle: (raw) => extractPureTitle(raw),        
         passwordRegex: /(解壓密碼|解壓縮密碼)】[：:]?(.*?)\s*(.+)/,
         breakPoint: [
             // [소스코드 기반] 빨간색(#ff0000) font 태그 내부에 어떤 문자/문장/줄바꿈이 와도 중단점으로 감지
@@ -324,11 +339,13 @@ function extractTitles(rule) {
 
     for (const textNodes of textGroups) {
         const raw = textNodes.map(node => node.textContent).join('');
-        const titleMatch = raw.match(rule.getTitleRegex);
-
-        if (titleMatch && !seenTitles.has(titleMatch[0])) {
-            seenTitles.add(titleMatch[0]);
-            collectTitles.push({ textNodes });
+        const titleMatch = TITLE_EXPR.test(raw);
+        if (titleMatch) {
+            const titleText = extractPureTitle(raw);
+            if (titleText && !seenTitles.has(titleText)) {
+                seenTitles.add(titleText);
+                collectTitles.push({ textNodes });
+            }
         }
     }
 
@@ -713,7 +730,7 @@ function MakeIcon() {
         const submitButton = document.querySelector('form#fastpostform table tbody tr td.plc p.ptm.pnpost button#fastpostsubmit.pn.pnc.vm');
         if (textarea && submitButton) {
             thanksReplyIcon.style.visibility = 'visible';
-        }else{
+        } else {
             thanksReplyIcon.style.visibility = 'hidden';
         }
 
@@ -1076,6 +1093,23 @@ function byteLengthOfCheck(titleText) {
         }
     }
     return lineByte;
+}
+
+function extractPureTitle(raw) {
+    if (!raw || !TITLE_EXPR.test(raw)) return '';
+
+    // 여러 줄일 경우 라벨이 포함된 줄 우선 (없으면 전체 raw 사용)
+    const targetLine =
+        raw
+            .split(/\r?\n/)
+            .map(line => line.trim())
+            .find(line => TITLE_EXPR.test(line)) ?? raw;
+
+    return targetLine
+        .replace(PREFIX_RE, '')
+        .replace(SUFFIX_RE, '')
+        .replace(/^[\s【】\[\]()（）:：]+|[\s【】\[\]()（）:：]+$/g, '')
+        .trim();
 }
 
 
