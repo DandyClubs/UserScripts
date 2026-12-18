@@ -212,7 +212,8 @@ const ROOT_DOMAIN = extractRootDomain(PAGE_URL);
 // 필터링 및 정규식 상수를 최상위에 정의
 const SKIP_FILTER = new RegExp('rapidgator\\.net\\/folder\\/|windfiles\\.com|mypikpak\\.com|pricing\\?aff|mega\\.nz\\/aff|katfile\\..+\\/(free|users\\/)\\d+|developershome|md5file\\.com|attachment|premium|upgrade|javascript|search|SKIP|#$|^\\/|^(?=.*' + ROOT_DOMAIN + ').*$');
 const SKIP_CLASS_NAMES = ['adead_link', 'autohyperlink', 'social-icon'];
-const TITLE_EXPR = /(影片名稱|電子書名稱|檔案名稱|資源格式|影片名称|本片名稱)(.*)/;
+const TITLE_KEYS = ['影片名稱', '電子書名稱', '檔案名稱', '資源格式', '影片名称', '本片名稱'];
+const TITLE_EXPR = new RegExp(`(?:${TITLE_KEYS.join('|')})`);
 // 1) 라벨 앞부분(【影片名稱】： 등) 제거용
 const PREFIX_RE = new RegExp(
   `^[\\s\\S]*?(?:${TITLE_KEYS.join('|')})\\s*】?\\s*[：:＝=\\-–—]*\\s*`
