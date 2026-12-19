@@ -1994,6 +1994,8 @@ const siteRules = [
         regex: /(k2sporn|k2sprn)\.com\/\d{4,6}/,
         handler: (title) => {
 
+            let Resolution = '';
+
             const cleanText = (text) => {
                 return text
                     .replace(/(?:(?:\r\n|\r|\n)\s*){2}/gm, '\n') // Replace multiple newlines with a single newline
@@ -2009,7 +2011,7 @@ const siteRules = [
                 const subTitle = info.find(txt => /^Name\s?:/.test(txt))?.match(/^Name\s?:\s?(.+)/)?.[1]?.trim().replace(/\.?mp4$/i, '');
                 const compareText = compareSentencesByWordMatch(subTitle, title);
 
-                const Resolution = /[0-9]{3,4}p/.test(title)
+                Resolution = /[0-9]{3,4}p/.test(title)
                     ? title.match(/[0-9]{3,4}p/)[0]
                     : /[0-9]{3,4}p/.test(subTitle)
                         ? subTitle.match(/[0-9]{3,4}p/)[0]
@@ -2017,7 +2019,7 @@ const siteRules = [
                 title = compareText.replace(/^Nude\sLeaked\s-/i, '').replace(/\s[\[|\(].*?[UltraHD|UHD|FullHD|HD|SD|2K 1080p].+$/i, '').replace(Resolution, '').replace(/\[\]/g, '').replace("Let s ", "Let's ").trim();
             }
             else {
-                const Resolution = /[0-9]{3,4}p/.test(title)
+                Resolution = /[0-9]{3,4}p/.test(title)
                     ? title.match(/[0-9]{3,4}p/)[0]
                     : '';
                 title = title.replace(/^Nude\sLeaked\s-/i, '').replace(/\s[\[|\(].*?[UltraHD|UHD|FullHD|HD|SD|2K 1080p].+$/i, '').replace(Resolution, '').replace(/\[\]/g, '').replace("Let s ", "Let's ").trim();
@@ -2381,7 +2383,7 @@ async function processCopyTitle(currentConfig) {
 
     let rawTitle = copyOffsetArea?.textContent.trim() ?? '';
 
-    CopyTitle = CopyTitle || copyOffsetArea?.textContent.trim() || '';
+    CopyTitle = CopyTitle || rawTitle || '';
     if (/naughtyblog\.(org|my|st)/.test(PageURL) && /SITERIP|OnlyFans|Collection|Updates/i.test(CopyTitle)) {
         CopyTitle = getDirectInnerText(copyOffsetArea)?.trim();
     }
