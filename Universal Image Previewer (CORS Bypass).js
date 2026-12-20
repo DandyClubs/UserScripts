@@ -139,6 +139,13 @@ body.modal-open {
             pathPattern: /\/uploads?\/(?!Application\/)/i,
             imageSourceSelector: '.fileviewer-file img[src], img.fileviewer-file[src]',
             directLoad: true
+        },        
+        {
+            id: 'african18',
+            domains: [],
+            pathPattern: /african18\.com\/a\//i,
+            imageSourceSelector: '.fileviewer-file img[src], img.fileviewer-file[src]',
+            directLoad: true
         },
         {
             id: 'imagehaha',
