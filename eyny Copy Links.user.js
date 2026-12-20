@@ -1109,14 +1109,32 @@ function extractPureTitle(raw) {
     return targetLine
         .replace(PREFIX_RE, '')
         .replace(SUFFIX_RE, '')
-        .replace(/^[\s【】\[\]()（）:：]+|[\s【】\[\]()（）:：]+$/g, '')
+        .replace(/\s+\[/g, ' [')
+        .replace(/^[\s【】()（）:：]+|[\s【】()（）:：]+$/g, '')
         .trim();
 }
 
 
-async function init() {
-    const container = document.querySelector(containerSelector);
-    if (!container) return;
+async function init(container) {
+    const modifyContainerHtml = (element) => {
+        element.querySelectorAll('p[align="left"]').forEach((paragraph) => {
+            const firstChild = paragraph.firstChild;
+            if (
+                paragraph.childNodes.length === 1 &&
+                firstChild?.nodeType === Node.TEXT_NODE &&
+                firstChild.textContent === ']'
+            ) {
+                paragraph.remove();
+            } else if (
+                firstChild?.nodeType === Node.TEXT_NODE &&
+                firstChild.textContent.startsWith(']')
+            ) {
+                firstChild.textContent = firstChild.textContent.slice(1);
+            }
+        });
+    };
+
+    modifyContainerHtml(container);
 
     const wrappers = createSectionMasonry(container);
     initImageGallery(wrappers);
@@ -1181,14 +1199,15 @@ async function init() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-
+    const container = document.querySelector(containerSelector);
+    if (!container) return;
 
     FontAwesomeCSS();
     MakeIcon();
 
     if (!rule) return;
 
-    init();
+    init(container);
 
     titles = extractTitles(rule);
 
