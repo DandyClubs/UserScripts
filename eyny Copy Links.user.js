@@ -284,7 +284,8 @@ const siteRules = [
             '解壓縮出現錯誤',
             '其他影片分享',
             '其他精彩主題',
-            '其他影片載點'
+            '其他影片載點',
+            'uBlock Origin',
         ],
         filterLinksRegex: /frdl\.(io|my)\/|filefox\.cc|katfile\.|clicknupload\.click|mega\.nz\/file|drive\.google\.com\/file\/|ddownload\.com|krakenfiles\.com|send\.now|rg\.to|rapidgator\.net|uploadgig\.com/,
         SKIPFILTER: new RegExp('rapidgator\\.net\\/folder\\/|windfiles\\.com|mypikpak\\.com|pricing\\?aff|mega\\.nz\\/aff|katfile\\.(com|cloud|online)\\/(free|users\\/)|developershome|md5file\\.com|attachment|premium|upgrade|javascript|search|SKIP|#$|^\\/|^(?=.*' + ROOT_DOMAIN + ').*$'),
@@ -318,6 +319,15 @@ function extractTitles(rule) {
                 currentGroup.push(child);
             } else if (child.nodeType === Node.ELEMENT_NODE) {
                 if (child.nodeName === 'BR' || child.nodeName === 'HR') {
+                    if (child.nodeName === 'BR' && currentGroup.length > 0) {
+                        const currentText = currentGroup.map(textNode => textNode.textContent).join('');
+                        const hasTitleWithoutValue =
+                            TITLE_EXPR.test(currentText) &&
+                            !currentText.replace(PREFIX_RE, '').trim();
+
+                        if (hasTitleWithoutValue) continue;
+                    }
+
                     flushGroup();
                 } else if (child.nodeName === 'P') {
                     flushGroup();
@@ -1099,12 +1109,18 @@ function byteLengthOfCheck(titleText) {
 function extractPureTitle(raw) {
     if (!raw || !TITLE_EXPR.test(raw)) return '';
 
-    // 여러 줄일 경우 라벨이 포함된 줄 우선 (없으면 전체 raw 사용)
-    const targetLine =
-        raw
-            .split(/\r?\n/)
-            .map(line => line.trim())
-            .find(line => TITLE_EXPR.test(line)) ?? raw;
+    const lines = raw.split(/\r?\n/).map(line => line.trim());
+    const titleLineIndex = lines.findIndex(line => TITLE_EXPR.test(line));
+    let targetLine = raw;
+
+    if (titleLineIndex !== -1) {
+        const titleLine = lines[titleLineIndex];
+        const titleOnLabelLine = titleLine.replace(PREFIX_RE, '').trim();
+        const followingTitleLine = lines.slice(titleLineIndex + 1).find(Boolean);
+        targetLine = titleOnLabelLine || !followingTitleLine
+            ? titleLine
+            : `${titleLine} ${followingTitleLine}`;
+    }
 
     return targetLine
         .replace(PREFIX_RE, '')
@@ -1130,6 +1146,24 @@ async function init(container) {
                 firstChild.textContent.startsWith(']')
             ) {
                 firstChild.textContent = firstChild.textContent.slice(1);
+            }
+        });
+
+        element.querySelectorAll('br').forEach((lineBreak) => {
+            let sibling = lineBreak.nextSibling;
+            const whitespaceNodes = [];
+
+            while (
+                sibling &&
+                sibling.nodeType === Node.TEXT_NODE &&
+                /^\s*$/.test(sibling.textContent)
+            ) {
+                whitespaceNodes.push(sibling);
+                sibling = sibling.nextSibling;
+            }
+
+            if (whitespaceNodes.length && sibling?.nodeName === 'BR') {
+                whitespaceNodes.forEach((node) => node.remove());
             }
         });
     };
@@ -1198,7 +1232,7 @@ async function init(container) {
     console.log("모든 렌더링이 완료되었습니다.");
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
     const container = document.querySelector(containerSelector);
     if (!container) return;
 
@@ -1207,7 +1241,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (!rule) return;
 
-    init(container);
+    await init(container);
 
     titles = extractTitles(rule);
 
