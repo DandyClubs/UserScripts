@@ -250,7 +250,7 @@ const SiteHandlers = [
         handler: function (node) {
             const MouseOver = [...node.querySelectorAll('img.zoom, span#visitedforums')]
             MouseOver.forEach(function (item) {
-                console.log('Removing onmouseover attribute from:', item);
+                //console.log('Removing onmouseover attribute from:', item);
                 item.removeAttribute('onmouseover')
             })
         }
