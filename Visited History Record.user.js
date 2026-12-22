@@ -664,7 +664,8 @@ function MakeIcon() {
             VisitedState.style.visibility = "hidden";
             openState.style.visibility = "visible";
 
-            addNodesSet.filter(node => node.closest('.hiddenbox')).map( node => addNodesSet.delete(node));
+
+            Array.from(addNodesSet).filter(node => node.closest('.hiddenbox')).map( node => addNodesSet.delete(node));
             
             // 1. Set을 배열로 변환 (순회용)
             const AddNodes = Array.from(addNodesSet);
@@ -677,18 +678,18 @@ function MakeIcon() {
             let currentIndex = 0;
 
             // while 대신 for...of 를 사용하면 Index 관리가 더 직관적입니다.
-            for (const a of targetNodes) {
-                // [중요] 루프 도중 다른 스크립트가 a를 삭제했을 수도 있으므로 체크
-                if (!document.body.contains(a)) {
-                    addNodesSet.delete(a);
+            for (const el of targetNodes) {
+                // [중요] 루프 도중 다른 스크립트가 el를 삭제했을 수도 있으므로 체크
+                if (!document.body.contains(el) || el.closest('.hiddenbox')) {
+                    addNodesSet.delete(el);
                     continue;
-                }
+                } 
 
-                await OpenTab(a);
+                await OpenTab(el);
 
                 // 처리 완료 후 업데이트
-                addNodesSet.delete(a);
-                processedLinks.add(a.href);
+                addNodesSet.delete(el);
+                processedLinks.add(el.href);
 
                 currentIndex++;
                 openState.innerText = targetNodes.length - currentIndex;
