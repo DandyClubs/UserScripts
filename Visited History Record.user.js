@@ -664,7 +664,8 @@ function MakeIcon() {
             VisitedState.style.visibility = "hidden";
             openState.style.visibility = "visible";
 
-            addNodesSet = addNodesSet.filter( e => !e.closest('.hiddenbox'));
+            addNodesSet.filter(node => node.closest('.hiddenbox')).map( node => addNodesSet.delete(node));
+            
             // 1. Set을 배열로 변환 (순회용)
             const AddNodes = Array.from(addNodesSet);
 
@@ -743,10 +744,10 @@ const GetID = el => {
     return parts.length ? parts.pop().replace('.html', '') : '';
 };
 
-function getQueryParam(el, paramName) {  
-  if (!el.href) return null;
-  const url = new URL(el.href);
-  return url.searchParams.get(paramName);
+function getQueryParam(el, paramName) {
+    if (!el.href) return null;
+    const url = new URL(el.href);
+    return url.searchParams.get(paramName);
 }
 
 
