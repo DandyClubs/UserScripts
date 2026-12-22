@@ -664,6 +664,7 @@ function MakeIcon() {
             VisitedState.style.visibility = "hidden";
             openState.style.visibility = "visible";
 
+            addNodesSet = addNodesSet.filter( e => !e.closest('.hiddenbox'));
             // 1. Set을 배열로 변환 (순회용)
             const AddNodes = Array.from(addNodesSet);
 
