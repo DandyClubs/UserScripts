@@ -334,10 +334,10 @@ const RegexFrom = (strings, flags) =>
     );
 
 const RemoveContentEX = RegexFrom(RemoveContentText.split(/\r?\n/), 'i');
-const SkipWorld = RegexFrom(skipWordsList, 'gi');
+const SkipWordEX = RegexFrom(skipWordsList, 'gi');
 const SkipModelEX = RegexFrom(SkipModel.split(/\r?\n/), 'gi');
 const WarningEX = RegexFrom(WarningText.split(/\r?\n/), 'gi');
-const authorEX = /Avhunter|love69sex|mikkingole|堕落上帝/i;
+const authorEX = /Avhunter|mikkingole|堕落上帝/i;
 const skipClassNames = ['hiddenbox', 'visited', 'Skip']
 
 const sis001 = {
@@ -665,8 +665,8 @@ function MakeIcon() {
             openState.style.visibility = "visible";
 
 
-            Array.from(addNodesSet).filter(node => node.closest('.hiddenbox')).map( node => addNodesSet.delete(node));
-            
+            Array.from(addNodesSet).filter(node => node.closest('.hiddenbox')).map(node => addNodesSet.delete(node));
+
             // 1. Set을 배열로 변환 (순회용)
             const AddNodes = Array.from(addNodesSet);
 
@@ -683,7 +683,7 @@ function MakeIcon() {
                 if (!document.body.contains(el) || el.closest('.hiddenbox')) {
                     addNodesSet.delete(el);
                     continue;
-                } 
+                }
 
                 await OpenTab(el);
 
@@ -784,11 +784,44 @@ function checkVisited(node = Active.root) {
 
         for (let el of checkLists) {
             el.classList.add('RecordHistory');
-            if (authorEX.test(el.closest('tr')?.querySelector('td.author cite a')?.textContent)) {
+            const text = el.textContent;
+            const authorText = el.closest('tr')?.querySelector('td.author cite a')?.textContent;
+            if (authorText && authorEX.test(authorText)) {
+                const exec = authorEX.exec(authorText);
+                if (exec) {
+                    el.dataset.author = exec[0];
+                }
+                el.classList.add('Skip');                
+            }
+            else if (RemoveContentEX.test(text)) {
+                const exec = RemoveContentEX.exec(text);
+                if (exec) {
+                    el.dataset.removeContent = exec[0];
+                }                
                 el.classList.add('Skip');
                 continue;
             }
-            if (RemoveContentEX.test(el.textContent) || SkipWorld.test(el.textContent) || SkipModelEX.test(el.textContent) || WarningEX.test(el.textContent)) {
+            else if (SkipWordEX.test(text)) {
+                const exec = SkipWordEX.exec(text);
+                if (exec) {
+                    el.dataset.skipWord = exec[0];
+                }                
+                el.classList.add('Skip');
+                continue;
+            }
+            else if (SkipModelEX.test(text)) {
+                const exec = SkipModelEX.exec(text);
+                if (exec) {
+                    el.dataset.skipModel = exec[0];
+                }                
+                el.classList.add('Skip');
+                continue;
+            }
+            else if (WarningEX.test(text)) {
+                const exec = WarningEX.exec(text);
+                if (exec) {
+                    el.dataset.warning = exec[0];
+                }                
                 el.classList.add('Skip');
                 continue;
             }
