@@ -234,9 +234,9 @@ margin: .25em;
 }
 
 .CopyState {
-	position: absolute;
-	font-size: 1.5rem;
+	position: absolute;	
 	font-weight: bold;
+    line-height: 150%;
 	vertical-align: middle;
 	font-family: 'M PLUS Rounded 1c', 'Noto Sans', sans-serif !important;
 	color: White !important;
@@ -249,23 +249,7 @@ margin: .25em;
 	left: 25%;
 }
 
-.infoState {
-	position: absolute;
-	font-size: 1.5rem;
-	font-weight: bold;
-	vertical-align: middle;
-	font-family: 'M PLUS Rounded 1c', 'Noto Sans', sans-serif !important;
-	color: White !important;
-	padding: .25em;
-	max-width: max-content;
-	border-radius: .25em !important;
-	-webkit-box-sizing: border-box !important;
-	box-sizing: border-box !important;	
-	top: calc(100% + 16px);
-	left: 25%;
-}
-
-.CopyState.innerText, .infoState.innerText {
+.CopyState.innerText {
     background-color: rgba(0, 0, 0, 0.9) !important;
 }
 
@@ -962,8 +946,8 @@ const siteConfigs = [
                 DownloadArea = document.querySelectorAll('div#download, div#downloadhidden, div.DownloadArea');
 
                 //Extracting Text Before Each <br> and the Last Line
-                let EachTitle = getTextLinesWithIconTag('div.post-content-single p strong', 'br')                             
-                
+                let EachTitle = getTextLinesWithIconTag('div.post-content-single p strong', 'br')
+
                 console.log('EachTitle: ', EachTitle);
 
                 let MatchWeb, InfoCast, InfoAreaCast, SearchWebPoint, FirstMatchWeb, Released, ReleasedEn, Episode, SearchTitle, MatchCast;
@@ -1701,8 +1685,8 @@ const siteConfigs = [
             copyOffsetAreaSelector: 'div.article_container h1',
             downloadAreaSelector: 'div.article_container:nth-of-type(1) div.context div#post_content',
             postProcess: () => {
-                copyOffsetArea = document.querySelector('div.article_container h1');                
-                CopyTitle = copyOffsetArea?.textContent.trim() || '';                
+                copyOffsetArea = document.querySelector('div.article_container h1');
+                CopyTitle = copyOffsetArea?.textContent.trim() || '';
                 CopyTitle = formatBracketedID(CopyTitle);
             },
         }
@@ -3201,23 +3185,19 @@ function CheckOnline(TargetLink, host) {
 
 
 function infoState(message) {
+    const copyStateEl = document.querySelector('.CopyState');
 
-    let infoStateEl = document.querySelector('.infoState');
-    if (!infoStateEl) {
-        LinkCopyCenterBox.insertAdjacentHTML('beforeend', '<div class="infoState"></div>');
-        const CopyStateFontSize = Number(((1 / (GetDPI / 1.5)) * 0.65 * (16 / DefaultFontSize)).toFixed(2));
-        infoStateEl = document.querySelector('.infoState');
-        infoStateEl.style.setProperty('font-size', `${CopyStateFontSize}rem`, 'important');
+    if (copyStateEl) {
+        if (copyStateEl.innerText.trim()) {
+            copyStateEl.insertAdjacentHTML('beforeend', '<br>');
+
+        } else {
+            const CopyStateFontSize = Number(((1 / (GetDPI / 1.5)) * 0.65 * (16 / DefaultFontSize)).toFixed(2));
+            copyStateEl.style.setProperty('font-size', `${CopyStateFontSize}rem`, 'important');
+            copyStateEl.classList.add('innerText');
+        }
+        copyStateEl.innerText += message;
     }
-
-    // Show messages for skip words/models
-    infoStateEl.innerText = message;
-    if (infoStateEl.innerText.trim()) {
-        infoStateEl.classList.add('innerText');
-    } else {
-        infoStateEl.remove();
-    }
-
 }
 
 
@@ -4687,7 +4667,7 @@ function getTextLinesWithIconTag(selector, splitTag) {
 
     lines = lines.filter(line => line.trim() !== '' && line !== 'EARLY LEAK');
 
-    lines.forEach((lineText, index) => {        
+    lines.forEach((lineText, index) => {
 
         // Create a span to hold the line text
         const lineSpan = document.createElement('span');
@@ -4754,23 +4734,23 @@ function searchTerms(Text) {
 }
 
 function formatBracketedID(str) {
-  // 문자열 맨 앞의 [내용]과 그 뒤의 나머지 텍스트를 분리
-  return str.replace(/^\[([^\]]+)\](.*)$/, (fullMatch, inside, rest) => {
-    const trimmedInside = inside.trim();
+    // 문자열 맨 앞의 [내용]과 그 뒤의 나머지 텍스트를 분리
+    return str.replace(/^\[([^\]]+)\](.*)$/, (fullMatch, inside, rest) => {
+        const trimmedInside = inside.trim();
 
-    // [와 ] 사이 전체가 SearchID 패턴에 정확히 맞는지 확인 (^ ... $)
-    const exactIdPattern = new RegExp(`^${SearchID.source}$`);
-    const match = trimmedInside.match(exactIdPattern);
+        // [와 ] 사이 전체가 SearchID 패턴에 정확히 맞는지 확인 (^ ... $)
+        const exactIdPattern = new RegExp(`^${SearchID.source}$`);
+        const match = trimmedInside.match(exactIdPattern);
 
-    if (match) {
-      const id = match[1]; // 추출된 ID (예: abc-100)
-      const cleanRest = rest.trimStart();
-      return cleanRest ? `${id} ${cleanRest}` : id;
-    }
+        if (match) {
+            const id = match[1]; // 추출된 ID (예: abc-100)
+            const cleanRest = rest.trimStart();
+            return cleanRest ? `${id} ${cleanRest}` : id;
+        }
 
-    // SearchID에 해당하지 않으면 원래 문자열 유지
-    return fullMatch;
-  });
+        // SearchID에 해당하지 않으면 원래 문자열 유지
+        return fullMatch;
+    });
 }
 
 
