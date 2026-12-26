@@ -1234,11 +1234,12 @@ async function init(container) {
 
 document.addEventListener("DOMContentLoaded", async () => {
     const container = document.querySelector(containerSelector);
-    if (!container) return;
 
     FontAwesomeCSS();
     MakeIcon();
 
+    if (!container) return;
+    
     if (!rule) return;
 
     await init(container);
