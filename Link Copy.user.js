@@ -1405,9 +1405,10 @@ const siteConfigs = [
             postProcess: (config) => {
                 copyOffsetArea = document.querySelector(config.copyOffsetAreaSelector);
                 if (copyOffsetArea) {
-                    CopyTitle = copyOffsetArea.innerText.replace(/(UltraHD|Full|HD|SD).+\d+p$/i, '').replace(/\s+/g, ' ').trim();
-                    CopyTitle = nameCorrection(CopyTitle);
-                    CopyTitle = CopyTitle.replace(/\*/g, '＊').replace(/\?/g, '？');
+                    const Resolution = /[0-9]{3,4}p/.test(copyOffsetArea.innerText) ? copyOffsetArea.innerText.match(/[0-9]{3,4}p/)[0] : '';
+                    let cleanCopyTitle = copyOffsetArea.innerText.replace(/(UltraHD|Full|HD|SD).+\d+p$/i, '').replace(/\s+/g, ' ').replace(/\*/g, '＊').replace(/\?/g, '？').trim();
+                    cleanCopyTitle = nameCorrection(cleanCopyTitle);
+                    CopyTitle = `${cleanCopyTitle} ${Resolution}`;                    
                 }
             }
         },
