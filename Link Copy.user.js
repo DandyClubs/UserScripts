@@ -3190,8 +3190,7 @@ function infoState(message) {
 
     let infoStateEl = document.querySelector('.infoState');
 
-    if (!infoStateEl) {
-        const LinkCopyCenterBoxEl = document.querySelector('.LinkCopyCenterBox');
+    if (!infoStateEl) {        
         const copyStateEl = document.querySelector('.CopyState');
         copyStateEl.insertAdjacentHTML('afterend', '<div class="infoState"></>');
         infoStateEl = document.querySelector('.infoState')
