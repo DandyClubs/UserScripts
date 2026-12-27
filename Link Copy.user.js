@@ -129,7 +129,7 @@ GM_addStyle(`
 }
 
 .IconSet * {
-margin: .25em;
+    margin: .25em;
 }
 
 .AutoClose. .AutoCopy {
@@ -247,9 +247,7 @@ margin: .25em;
 	box-sizing: border-box !important;		
 	left: 25%;
 }
-.CopyState {
-top: 100%;
-}
+
 .CopyState.innerText, .infoState.innerText {
     background-color: rgba(0, 0, 0, 0.9) !important;
 }
@@ -3190,7 +3188,7 @@ function infoState(message) {
 
     let infoStateEl = document.querySelector('.infoState');
 
-    if (!infoStateEl) {        
+    if (!infoStateEl) {
         const copyStateEl = document.querySelector('.CopyState');
         copyStateEl.insertAdjacentHTML('afterend', '<div class="infoState"></>');
         infoStateEl = document.querySelector('.infoState')
@@ -3198,7 +3196,8 @@ function infoState(message) {
         infoStateEl.style.setProperty('font-size', `${CopyStateFontSize}rem`, 'important');
         const lines = copyStateEl.innerText.split('\n');
         const lineCount = lines.length;
-        infoStateEl.style.top = `${(copyStateEl.offsetHeight - 8 * lineCount) + 26}px`;
+        const topPoint = copyStateEl.innerText.trim() ? `${lineCount * 20 + 29}` : 27;
+        infoStateEl.style.top = `${topPoint}px`;
     }
     if (message.trim()) {
         infoStateEl.classList.add('innerText');
@@ -3234,6 +3233,8 @@ function CheckSkipTitle(rawTitle) {
             const CopyStateFontSize = Number(((1 / (GetDPI / 1.5)) * 0.65 * (16 / DefaultFontSize)).toFixed(2));
             copyStateEl = document.querySelector('.CopyState');
             copyStateEl.style.setProperty('font-size', `${CopyStateFontSize}rem`, 'important');
+            const topPoint = getElementMetrics(LinkCopyCenterBox, { mode: "relative" }).bottom - 1;
+            copyStateEl.style.top = `${topPoint}px`;
         }
 
 
@@ -3754,9 +3755,17 @@ async function CheckDB(listTo, fromStep) {
     let isMatchFound = [];
 
     const minusElement = document.querySelector('.Minus');
-    if (!document.querySelector('.CopyState')) {
+
+    let copyStateEl = document.querySelector('.CopyState');
+    if (!copyStateEl) {
         LinkCopyCenterBox.insertAdjacentHTML('beforeend', '<div class="CopyState"></div>');
+        const CopyStateFontSize = Number(((1 / (GetDPI / 1.5)) * 0.65 * (16 / DefaultFontSize)).toFixed(2));
+        copyStateEl = document.querySelector('.CopyState');
+        copyStateEl.style.setProperty('font-size', `${CopyStateFontSize}rem`, 'important');
+        const topPoint = getElementMetrics(LinkCopyCenterBox, { mode: "relative" }).bottom - 1;
+        copyStateEl.style.top = `${topPoint}px`;
     }
+
 
     if (listTo.length === 0) {
         console.warn('No links to check in CheckDB');
