@@ -233,7 +233,7 @@ margin: .25em;
     background-color:transparent !important;
 }
 
-.CopyState {
+.CopyState, .infoState {
 	position: absolute;	
 	font-weight: bold;
     line-height: 150%;
@@ -244,12 +244,13 @@ margin: .25em;
 	max-width: max-content;
 	border-radius: .25em !important;
 	-webkit-box-sizing: border-box !important;
-	box-sizing: border-box !important;	
-	top: 100%;
+	box-sizing: border-box !important;		
 	left: 25%;
 }
-
-.CopyState.innerText {
+.CopyState {
+top: 100%;
+}
+.CopyState.innerText, .infoState.innerText {
     background-color: rgba(0, 0, 0, 0.9) !important;
 }
 
@@ -1408,7 +1409,7 @@ const siteConfigs = [
                     const Resolution = /[0-9]{3,4}p/.test(copyOffsetArea.innerText) ? copyOffsetArea.innerText.match(/[0-9]{3,4}p/)[0] : '';
                     let cleanCopyTitle = copyOffsetArea.innerText.replace(/(UltraHD|Full|HD|SD).+\d+p$/i, '').replace(/\s+/g, ' ').replace(/\*/g, '＊').replace(/\?/g, '？').trim();
                     cleanCopyTitle = nameCorrection(cleanCopyTitle);
-                    CopyTitle = `${cleanCopyTitle} ${Resolution}`;                    
+                    CopyTitle = `${cleanCopyTitle} ${Resolution}`;
                 }
             }
         },
@@ -3186,19 +3187,24 @@ function CheckOnline(TargetLink, host) {
 
 
 function infoState(message) {
-    const copyStateEl = document.querySelector('.CopyState');
 
-    if (copyStateEl) {
-        if (copyStateEl.innerText.trim()) {
-            copyStateEl.insertAdjacentHTML('beforeend', '<br>');
+    let infoStateEl = document.querySelector('.infoState');
 
-        } else {
-            const CopyStateFontSize = Number(((1 / (GetDPI / 1.5)) * 0.65 * (16 / DefaultFontSize)).toFixed(2));
-            copyStateEl.style.setProperty('font-size', `${CopyStateFontSize}rem`, 'important');
-            copyStateEl.classList.add('innerText');
-        }
-        copyStateEl.innerText += message;
+    if (!infoStateEl) {
+        const LinkCopyCenterBoxEl = document.querySelector('.LinkCopyCenterBox');
+        const copyStateEl = document.querySelector('.CopyState');
+        copyStateEl.insertAdjacentHTML('afterend', '<div class="infoState"></>');
+        infoStateEl = document.querySelector('.infoState')
+        const CopyStateFontSize = Number(((1 / (GetDPI / 1.5)) * 0.65 * (16 / DefaultFontSize)).toFixed(2));
+        infoStateEl.style.setProperty('font-size', `${CopyStateFontSize}rem`, 'important');
+        const lines = copyStateEl.innerText.split('\n');
+        const lineCount = lines.length;
+        infoStateEl.style.top = `${(copyStateEl.offsetHeight - 8 * lineCount) + 26}px`;
     }
+    if (message.trim()) {
+        infoStateEl.classList.add('innerText');
+    }
+    infoStateEl.innerText = message;
 }
 
 
