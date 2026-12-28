@@ -2408,7 +2408,7 @@ async function processCopyTitle(currentConfig) {
     if (currentConfig.extraSelector && SkipTitle.length === 0) {
         const isExtra = document.querySelector(currentConfig.extraSelector);
         if (isExtra) {
-            SkipTitle = CheckSkipTitle(isExtra.textContent);
+            SkipTitle = CheckSkipTitle(isExtra.innerText);
         }
     }
 
