@@ -43,7 +43,7 @@
 // @exclude      https://pornolab.net/forum/viewtopic*
 // @require      https://cdn.jsdelivr.net/npm/tldts@7.5.5/dist/index.umd.min.js
 // @require      https://raw.githubusercontent.com/DandyClubs/Filter/main/Filters.js
-// @run-at       document-body
+// @run-at       document-start
 // @grant		 GM_addStyle
 // @noframes
 // ==/UserScript==

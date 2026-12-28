@@ -185,7 +185,7 @@ GM_addStyle(`
     -webkit-box-orient: vertical;
 }
 
-.LinkCopyCenterBox {
+.copyCenterBox {
 	right: 50%;
 	left: auto;
 	top: 0;
@@ -202,10 +202,10 @@ GM_addStyle(`
 	-webkit-box-sizing: border-box !important;
 	box-sizing: border-box !important;
 	background-color: rgba(0,0,0,0.5) !important;
-    text-wrap: nowrap;
+    text-wrap: nowrap;    
     z-index: 999999;
 }
-.LinkCopyCenterBox * {
+.copyCenterBox * {
 	margin: 0 .25em;
 	padding: 0 .25em;
 }
@@ -235,6 +235,8 @@ GM_addStyle(`
 
 .CopyState, .infoState {
 	position: absolute;	
+    white-space: nowrap;
+    text-wrap: nowrap;
 	font-weight: bold;
     line-height: 150%;
 	vertical-align: middle;
@@ -546,7 +548,7 @@ const SkipWordEx = RegexFrom(SkipWord.split(/\r?\n/), 'gi');
 let ShortUrl;
 let AllowDirect;
 
-let CenterBoxFontSize, StateFontSize, StateLineHeight, LinkCopyCenterBox;
+let CenterBoxFontSize, StateFontSize, StateLineHeight, copyCenterBox;
 let iconSetPositionObserver;
 let iconSetPositionObservedBox;
 let iconSetPositionObservedSet;
@@ -653,8 +655,8 @@ const GetDirectLink = (url, data) => {
 const io = new IntersectionObserver((entries, self) => {
     for (const entry of entries) {
         if (entry.isIntersecting) {
-            LinkCopyCenterBox = entry.target;
-            //console.log(LinkCopyCenterBox)
+            copyCenterBox = entry.target;
+            //console.log(copyCenterBox)
 
             if (entry.target.complete) {
                 self.unobserve(entry.target);
@@ -2602,7 +2604,7 @@ function updateUI(GetState, PackageCount) {
         }
     } catch {
         // UI 요소가 없거나 오류가 발생했을 때 재시작 로직
-        if (copyOffsetArea && !LinkCopyCenterBox) {
+        if (copyOffsetArea && !copyCenterBox) {
             setTimeout(() => {
                 document.location.reload();
             }, 60000);
@@ -2641,7 +2643,7 @@ async function handleToggle(key, className) {
 
 async function FirstStep() {
 
-    if (!LinkCopyCenterBox) {
+    if (!copyCenterBox) {
         await mainIcon('First Run');
         indexedDBCache = await indexedDBUpdate();
     }
@@ -2687,8 +2689,8 @@ function RefreshIcon(Run) {
     CenterBoxFontSize = rem(baseScale);
     StateFontSize = rem(baseScale * 0.65);
     StateLineHeight = rem(baseScale);
-    if (!LinkCopyCenterBox) return;  // safety check
-    LinkCopyCenterBox.style.setProperty('font-size', CenterBoxFontSize, 'important');
+    if (!copyCenterBox) return;  // safety check
+    copyCenterBox.style.setProperty('font-size', CenterBoxFontSize, 'important');
 
     const iconSet = document.querySelector('.IconSet');
     if (iconSet) {
@@ -2716,7 +2718,7 @@ function RefreshIcon(Run) {
 }
 
 function scheduleIconSetPosition() {
-    const box = LinkCopyCenterBox;
+    const box = copyCenterBox;
     const iconSet = document.querySelector('.IconSet');
     if (!box || !iconSet) return;
 
@@ -2769,9 +2771,9 @@ async function mainIcon(Run) {
     console.log('GetDPI:', GetDPI, 'DefaultFontSize:', DefaultFontSize, Run);
 
     // Avoid duplicate insertion
-    if (!document.querySelector('.LinkCopyCenterBox')) {
+    if (!document.querySelector('.copyCenterBox')) {
         document.body.insertAdjacentHTML('beforeend', `
-            <div class="LinkCopyCenterBox">
+            <div class="copyCenterBox">
                 <i class="ToTop fa-solid fa-circle-chevron-up"></i>
                 <i class="ClearButton far fa-minus-square"></i>
                 <i class="CopyButton fas fa-paste"></i>
@@ -2780,18 +2782,18 @@ async function mainIcon(Run) {
         `);
     }
 
-    LinkCopyCenterBox = document.querySelector('.LinkCopyCenterBox');
-    if (!LinkCopyCenterBox) return; // safety
-    LinkCopyCenterBox.style.setProperty('font-size', ((1 / (GetDPI / 1.5)) * (16 / DefaultFontSize)) + 'rem', 'important');
-    io.observe(LinkCopyCenterBox);
+    copyCenterBox = document.querySelector('.copyCenterBox');
+    if (!copyCenterBox) return; // safety
+    copyCenterBox.style.setProperty('font-size', ((1 / (GetDPI / 1.5)) * (16 / DefaultFontSize)) + 'rem', 'important');
+    io.observe(copyCenterBox);
 
     // Scroll to top button
-    LinkCopyCenterBox.querySelector('.ToTop').onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+    copyCenterBox.querySelector('.ToTop').onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
     let lastExecutionTime = performance.now();
     window.visualViewport.addEventListener('resize', () => {
         const now = performance.now();
         if (now - lastExecutionTime >= 500) {
-            io.observe(LinkCopyCenterBox);
+            io.observe(copyCenterBox);
             RefreshIcon(performance.now());
         }
         lastExecutionTime = now;
@@ -2809,17 +2811,17 @@ async function mainIcon(Run) {
     const myObserver = new ResizeObserver(entries => {
         const now = performance.now();
         if (now - lastExecutionTime >= 5000) {
-            io.observe(LinkCopyCenterBox);
+            io.observe(copyCenterBox);
             RefreshIcon(performance.now());
             console.log(`Execution time: ${now - lastExecutionTime} ms`);
             lastExecutionTime = now;
         }
     });
-    myObserver.observe(LinkCopyCenterBox.querySelector('.ToTop'));
+    myObserver.observe(copyCenterBox.querySelector('.ToTop'));
 
     // Update State and button opacity    
-    const clearBtn = LinkCopyCenterBox.querySelector('.ClearButton');
-    const copyBtn = LinkCopyCenterBox.querySelector('.CopyButton');
+    const clearBtn = copyCenterBox.querySelector('.ClearButton');
+    const copyBtn = copyCenterBox.querySelector('.CopyButton');
 
 
     if ((GetState || 0) === 0) {
@@ -2831,17 +2833,17 @@ async function mainIcon(Run) {
     }
 
     // Insert AutoClose and AutoCopy icons only once
-    if (!LinkCopyCenterBox.querySelector('.AutoClose')) {
+    if (!copyCenterBox.querySelector('.AutoClose')) {
         const autoCloseOn = JSON.parse(localStorage.getItem('AutoClose'));
-        LinkCopyCenterBox.insertAdjacentHTML('afterbegin', `<i class="AutoClose ${autoCloseOn ? 'On' : 'Off'} fa-solid fa-square-check"></i>`);
+        copyCenterBox.insertAdjacentHTML('afterbegin', `<i class="AutoClose ${autoCloseOn ? 'On' : 'Off'} fa-solid fa-square-check"></i>`);
     }
-    if (!LinkCopyCenterBox.querySelector('.AutoCopy')) {
+    if (!copyCenterBox.querySelector('.AutoCopy')) {
         const autoCopyOn = JSON.parse(localStorage.getItem('AutoCopy'));
-        LinkCopyCenterBox.insertAdjacentHTML('afterbegin', `<i class="AutoCopy ${autoCopyOn ? 'On' : 'Off'} fa-solid fa-paste"></i>`);
+        copyCenterBox.insertAdjacentHTML('afterbegin', `<i class="AutoCopy ${autoCopyOn ? 'On' : 'Off'} fa-solid fa-paste"></i>`);
     }
 
-    const AutoCopyIcon = LinkCopyCenterBox.querySelector('.AutoCopy');
-    const AutoCloseIcon = LinkCopyCenterBox.querySelector('.AutoClose');
+    const AutoCopyIcon = copyCenterBox.querySelector('.AutoCopy');
+    const AutoCloseIcon = copyCenterBox.querySelector('.AutoClose');
 
     AutoCloseIcon?.addEventListener('click', async (e) => {
         e.preventDefault();
@@ -2932,7 +2934,7 @@ async function SecondProcess() {
 
     // 2. UI 및 이벤트 리스너 등록
     if (!document.querySelector(".IconSet")) {
-        LinkCopyCenterBox.insertAdjacentHTML('afterend', `
+        copyCenterBox.insertAdjacentHTML('afterend', `
             <div class="IconSet" style="max-width: max-content; visibility: hidden; position: fixed;">
                 <i class="CopyIcon far fa-clone" style="color: goldenrod !important; visibility: hidden;"></i>
                 <i class="CloseIcon fa-solid fa-square-xmark" style="color: goldenrod !important; visibility: hidden;"></i>
@@ -3185,20 +3187,22 @@ function CheckOnline(TargetLink, host) {
 
 
 function infoState(message) {
-
+    const copyStateEl = document.querySelector('.CopyState');
     let infoStateEl = document.querySelector('.infoState');
 
     if (!infoStateEl) {
-        const copyStateEl = document.querySelector('.CopyState');
+
         copyStateEl.insertAdjacentHTML('afterend', '<div class="infoState"></>');
         infoStateEl = document.querySelector('.infoState')
         const CopyStateFontSize = Number(((1 / (GetDPI / 1.5)) * 0.65 * (16 / DefaultFontSize)).toFixed(2));
         infoStateEl.style.setProperty('font-size', `${CopyStateFontSize}rem`, 'important');
-        const lines = copyStateEl.innerText.split('\n');
-        const lineCount = lines.length;
-        const topPoint = copyStateEl.innerText.trim() ? `${lineCount * 20 + 29}` : 27;
-        infoStateEl.style.top = `${topPoint}px`;
     }
+
+    const topMainPoint = getElementMetrics(copyCenterBox, { mode: "relative" }).height + 1; // offsetHeight
+    const topCopyStatePoint = getElementMetrics(copyStateEl, { mode: "relative" }).height; // offsetHeight    
+    const topPoint = copyStateEl.innerText.trim() ? `${topMainPoint + topCopyStatePoint + 1}` : topMainPoint + 1;
+    infoStateEl.style.top = `${topPoint}px`;
+
     if (message.trim()) {
         infoStateEl.classList.add('innerText');
     }
@@ -3229,11 +3233,11 @@ function CheckSkipTitle(rawTitle) {
         // Create or update CopyState div for status
         let copyStateEl = document.querySelector('.CopyState');
         if (!copyStateEl) {
-            LinkCopyCenterBox.insertAdjacentHTML('beforeend', '<div class="CopyState"></div>');
+            copyCenterBox.insertAdjacentHTML('beforeend', '<div class="CopyState"></div>');
             const CopyStateFontSize = Number(((1 / (GetDPI / 1.5)) * 0.65 * (16 / DefaultFontSize)).toFixed(2));
             copyStateEl = document.querySelector('.CopyState');
             copyStateEl.style.setProperty('font-size', `${CopyStateFontSize}rem`, 'important');
-            const topPoint = getElementMetrics(LinkCopyCenterBox, { mode: "relative" }).bottom - 1;
+            const topPoint = getElementMetrics(copyCenterBox, { mode: "relative" }).height + 2;
             copyStateEl.style.top = `${topPoint}px`;
         }
 
@@ -3305,12 +3309,12 @@ async function CopyGo(SkipTitle) {
             // Update UI notification styles
             const copyNotice = document.querySelector('.CopyNotice');
             const copyText = document.querySelector('.CopyNotice .copyText');
-            const linkCopyCenterBox = document.querySelector('.LinkCopyCenterBox');
+            const copyCenterBox = document.querySelector('.copyCenterBox');
 
             // 변수들을 미리 계산합니다.
             const fontSizeValue = Number(((1 / (GetDPI / 1.5)) * 0.6 * (16 / DefaultFontSize)).toFixed(2));
-            const topValue = linkCopyCenterBox.offsetTop + linkCopyCenterBox.offsetHeight * 1.2;
-            const leftValue = linkCopyCenterBox.offsetLeft - linkCopyCenterBox.offsetWidth / 5;
+            const topValue = copyCenterBox.offsetTop + copyCenterBox.offsetHeight * 1.2;
+            const leftValue = copyCenterBox.offsetLeft - copyCenterBox.offsetWidth / 5;
 
             // 계산된 값을 요소의 style 속성에 직접 할당합니다.
             copyNotice.style.fontSize = `${fontSizeValue}rem`;
@@ -3758,11 +3762,11 @@ async function CheckDB(listTo, fromStep) {
 
     let copyStateEl = document.querySelector('.CopyState');
     if (!copyStateEl) {
-        LinkCopyCenterBox.insertAdjacentHTML('beforeend', '<div class="CopyState"></div>');
+        copyCenterBox.insertAdjacentHTML('beforeend', '<div class="CopyState"></div>');
         const CopyStateFontSize = Number(((1 / (GetDPI / 1.5)) * 0.65 * (16 / DefaultFontSize)).toFixed(2));
         copyStateEl = document.querySelector('.CopyState');
         copyStateEl.style.setProperty('font-size', `${CopyStateFontSize}rem`, 'important');
-        const topPoint = getElementMetrics(LinkCopyCenterBox, { mode: "relative" }).bottom - 1;
+        const topPoint = getElementMetrics(copyCenterBox, { mode: "relative" }).height + 2;        
         copyStateEl.style.top = `${topPoint}px`;
     }
 
