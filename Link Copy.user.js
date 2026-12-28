@@ -3200,24 +3200,40 @@ function CheckOnline(TargetLink, host) {
 }
 
 
+function rebuildInfoState(copyStateEl, infoStateEl) {
+    const topMainPoint = getElementMetrics(copyCenterBox, { mode: "relative" }).height; // offsetHeight
+    copyStateEl.style.top = `${topMainPoint + 1}px`;
+    requestAnimationFrame(() => {
+        const topCopyStatePoint = getElementMetrics(copyStateEl, { mode: "relative" }).height; // offsetHeight    
+        const topPoint = copyStateEl.innerText.trim() ? `${topMainPoint + topCopyStatePoint + 1}` : topMainPoint + 1;
+        infoStateEl.style.top = `${topPoint}px`;
+    });
+}
 
 function infoState(message) {
     const copyStateEl = document.querySelector('.CopyState');
     let infoStateEl = document.querySelector('.infoState');
 
     if (!infoStateEl) {
-        copyStateEl.insertAdjacentHTML('afterend', '<div class="infoState"></>');
+        copyCenterBox.insertAdjacentHTML('beforeend', '<div class="infoState"></>');
         infoStateEl = document.querySelector('.infoState')
         const CopyStateFontSize = Number(((1 / (GetDPI / 1.5)) * 0.65 * (16 / DefaultFontSize)).toFixed(2));
         infoStateEl.style.setProperty('font-size', `${CopyStateFontSize}rem`, 'important');
     }
 
-    const topMainPoint = getElementMetrics(copyCenterBox, { mode: "relative" }).height + 1; // offsetHeight
-    copyStateEl.style.top = `${topMainPoint + 1}px`;
-    const topCopyStatePoint = getElementMetrics(copyStateEl, { mode: "relative" }).height; // offsetHeight    
+    const resizeObserver = new ResizeObserver((entries) => {
+        requestAnimationFrame(() => {
+            for (const entry of entries) {
+                rebuildInfoState(copyStateEl, infoStateEl);
+                resizeObserver.disconnect();
+            }
+        });
+    });
 
-    const topPoint = copyStateEl.innerText.trim() ? `${topMainPoint + topCopyStatePoint + 1}` : topMainPoint + 1;
-    infoStateEl.style.top = `${topPoint}px`;
+    requestAnimationFrame(() => {
+        rebuildInfoState(copyStateEl, infoStateEl);
+        resizeObserver.observe(copyStateEl);
+    });
 
     if (message.trim()) {
         infoStateEl.classList.add('innerText');
@@ -3253,8 +3269,10 @@ function CheckSkipTitle(raw) {
             const CopyStateFontSize = Number(((1 / (GetDPI / 1.5)) * 0.65 * (16 / DefaultFontSize)).toFixed(2));
             copyStateEl = document.querySelector('.CopyState');
             copyStateEl.style.setProperty('font-size', `${CopyStateFontSize}rem`, 'important');
-            const topPoint = getElementMetrics(copyCenterBox, { mode: "relative" }).height + 2;
-            copyStateEl.style.top = `${topPoint}px`;
+            requestAnimationFrame(() => {
+                const topPoint = getElementMetrics(copyCenterBox, { mode: "relative" }).height + 2;
+                copyStateEl.style.top = `${topPoint}px`;
+            });
         }
 
 
@@ -3774,8 +3792,10 @@ async function CheckDB(listTo, fromStep) {
         const CopyStateFontSize = Number(((1 / (GetDPI / 1.5)) * 0.65 * (16 / DefaultFontSize)).toFixed(2));
         copyStateEl = document.querySelector('.CopyState');
         copyStateEl.style.setProperty('font-size', `${CopyStateFontSize}rem`, 'important');
-        const topPoint = getElementMetrics(copyCenterBox, { mode: "relative" }).height + 2;
-        copyStateEl.style.top = `${topPoint}px`;
+        requestAnimationFrame(() => {
+            const topPoint = getElementMetrics(copyCenterBox, { mode: "relative" }).height + 2;
+            copyStateEl.style.top = `${topPoint}px`;
+        });
     }
 
 
