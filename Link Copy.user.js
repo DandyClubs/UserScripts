@@ -3191,15 +3191,16 @@ function infoState(message) {
     let infoStateEl = document.querySelector('.infoState');
 
     if (!infoStateEl) {
-
         copyStateEl.insertAdjacentHTML('afterend', '<div class="infoState"></>');
         infoStateEl = document.querySelector('.infoState')
         const CopyStateFontSize = Number(((1 / (GetDPI / 1.5)) * 0.65 * (16 / DefaultFontSize)).toFixed(2));
         infoStateEl.style.setProperty('font-size', `${CopyStateFontSize}rem`, 'important');
     }
-
+    
     const topMainPoint = getElementMetrics(copyCenterBox, { mode: "relative" }).height + 1; // offsetHeight
+    copyStateEl.style.top = `${topMainPoint + 1}px`;
     const topCopyStatePoint = getElementMetrics(copyStateEl, { mode: "relative" }).height; // offsetHeight    
+
     const topPoint = copyStateEl.innerText.trim() ? `${topMainPoint + topCopyStatePoint + 1}` : topMainPoint + 1;
     infoStateEl.style.top = `${topPoint}px`;
 
@@ -3766,7 +3767,7 @@ async function CheckDB(listTo, fromStep) {
         const CopyStateFontSize = Number(((1 / (GetDPI / 1.5)) * 0.65 * (16 / DefaultFontSize)).toFixed(2));
         copyStateEl = document.querySelector('.CopyState');
         copyStateEl.style.setProperty('font-size', `${CopyStateFontSize}rem`, 'important');
-        const topPoint = getElementMetrics(copyCenterBox, { mode: "relative" }).height + 2;        
+        const topPoint = getElementMetrics(copyCenterBox, { mode: "relative" }).height + 2;
         copyStateEl.style.top = `${topPoint}px`;
     }
 
