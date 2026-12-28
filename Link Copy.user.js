@@ -3273,7 +3273,7 @@ function CheckSkipTitle(raw) {
             copyStateEl = document.querySelector('.CopyState');
             copyStateEl.style.setProperty('font-size', `${CopyStateFontSize}rem`, 'important');
             requestAnimationFrame(() => {
-                const topPoint = getElementMetrics(copyCenterBox, { mode: "relative" }).height + 2;
+                const topPoint = getElementMetrics(copyCenterBox, { mode: "relative" }).height + 1;
                 copyStateEl.style.top = `${topPoint}px`;
             });
         }
@@ -3796,7 +3796,7 @@ async function CheckDB(listTo, fromStep) {
         copyStateEl = document.querySelector('.CopyState');
         copyStateEl.style.setProperty('font-size', `${CopyStateFontSize}rem`, 'important');
         requestAnimationFrame(() => {
-            const topPoint = getElementMetrics(copyCenterBox, { mode: "relative" }).height + 2;
+            const topPoint = getElementMetrics(copyCenterBox, { mode: "relative" }).height + 1;
             copyStateEl.style.top = `${topPoint}px`;
         });
     }
