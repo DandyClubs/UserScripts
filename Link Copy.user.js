@@ -3201,11 +3201,13 @@ function CheckOnline(TargetLink, host) {
 
 
 function rebuildInfoState(copyStateEl, infoStateEl) {
-    const topMainPoint = getElementMetrics(copyCenterBox, { mode: "relative" }).height; // offsetHeight
-    copyStateEl.style.top = `${topMainPoint + 1}px`;
+    const mainPoint = getElementMetrics(copyCenterBox, { mode: "relative" }); // offset
+    console.log(mainPoint);
+    copyStateEl.style.top = `${mainPoint.height + 1}px`;
     requestAnimationFrame(() => {
-        const topCopyStatePoint = getElementMetrics(copyStateEl, { mode: "relative" }).height; // offsetHeight    
-        const topPoint = copyStateEl.innerText.trim() ? `${topMainPoint + topCopyStatePoint + 1}` : topMainPoint + 1;
+        const CopyStatePoint = getElementMetrics(copyStateEl, { mode: "relative" }); // offset            
+        console.log(CopyStatePoint);
+        const topPoint = copyStateEl.innerText.trim() ? `${CopyStatePoint.bottom + 1}` : mainPoint.height + 1;
         infoStateEl.style.top = `${topPoint}px`;
     });
 }
@@ -3231,9 +3233,10 @@ function infoState(message) {
     });
 
     requestAnimationFrame(() => {
-        rebuildInfoState(copyStateEl, infoStateEl);
-        resizeObserver.observe(copyStateEl);
+        rebuildInfoState(copyStateEl, infoStateEl);        
     });
+
+    resizeObserver.observe(copyStateEl);
 
     if (message.trim()) {
         infoStateEl.classList.add('innerText');
