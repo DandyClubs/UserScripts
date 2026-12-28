@@ -1685,6 +1685,7 @@ const siteConfigs = [
         regex: /(avsake|avruby|peepxx)\.(net|com)\/\?p/,
         config: {
             copyOffsetAreaSelector: 'div.article_container h1',
+            extraSelector: 'div.article_container.row.box div.context div.article_tags div.tagcloud',
             downloadAreaSelector: 'div.article_container:nth-of-type(1) div.context div#post_content',
             postProcess: () => {
                 copyOffsetArea = document.querySelector('div.article_container h1');
@@ -2395,6 +2396,20 @@ async function processCopyTitle(currentConfig) {
         SkipTitle = CheckSkipTitle(rawTitle);
     } else {
         SkipTitle = [];
+    }
+
+    // Special handling for titles starting with [Cospuri]
+    let TempTitle = CopyTitle.match(/(^\[?Cospuri\]?)?(.*?-.*)/);
+    if (/^\[?Cospuri/i.test(CopyTitle) && TempTitle && TempTitle[2] && /[a-zA-Z]+/.test(TempTitle[2])) {
+        CopyTitle = AddSpaceUpperCaseText(TempTitle[1], TempTitle[2]);
+        console.log('Final CopyTitle:', CopyTitle);
+    }
+
+    if (currentConfig.extraSelector && SkipTitle.length === 0) {
+        const isExtra = document.querySelector(currentConfig.extraSelector);
+        if (isExtra) {
+            SkipTitle = CheckSkipTitle(isExtra.textContent);
+        }
     }
 
     console.log({ CopyTitle });
@@ -3196,7 +3211,7 @@ function infoState(message) {
         const CopyStateFontSize = Number(((1 / (GetDPI / 1.5)) * 0.65 * (16 / DefaultFontSize)).toFixed(2));
         infoStateEl.style.setProperty('font-size', `${CopyStateFontSize}rem`, 'important');
     }
-    
+
     const topMainPoint = getElementMetrics(copyCenterBox, { mode: "relative" }).height + 1; // offsetHeight
     copyStateEl.style.top = `${topMainPoint + 1}px`;
     const topCopyStatePoint = getElementMetrics(copyStateEl, { mode: "relative" }).height; // offsetHeight    
@@ -3211,17 +3226,17 @@ function infoState(message) {
 }
 
 
-function CheckSkipTitle(rawTitle) {
-    console.log(`Check CheckSkipTitle: ${rawTitle}`);
-    if (!rawTitle) return false;  // Early exit if no title
+function CheckSkipTitle(raw) {
+    console.log(`Check CheckSkipTitle: ${raw}`);
+    if (!raw) return false;  // Early exit if no title
 
     // Find skip word/model matches
-    let RM = rawTitle.match(RemoveContentEx) || [];
-    let WM = rawTitle.match(SkipWordEx) || [];
-    let MM = rawTitle.match(SkipModelEx) || [];
+    let RM = raw.match(RemoveContentEx) || [];
+    let WM = raw.match(SkipWordEx) || [];
+    let MM = raw.match(SkipModelEx) || [];
 
 
-    console.log('rawTitle:', rawTitle, 'Remove Content:', RM, 'Skip Words:', WM, 'Skip Models:', MM);
+    console.log('rawText:', raw, 'Remove Content:', RM, 'Skip Words:', WM, 'Skip Models:', MM);
 
     // Unique values to avoid duplicates
     let R = [...new Set(RM)];
@@ -3257,14 +3272,6 @@ function CheckSkipTitle(rawTitle) {
             copyStateEl.classList.add('innerText');
         }
     }
-
-    // Special handling for titles starting with [Cospuri]
-    let TempTitle = CopyTitle.match(/(^\[?Cospuri\]?)?(.*?-.*)/);
-    if (/^\[?Cospuri/i.test(CopyTitle) && TempTitle && TempTitle[2] && /[a-zA-Z]+/.test(TempTitle[2])) {
-        CopyTitle = AddSpaceUpperCaseText(TempTitle[1], TempTitle[2]);
-        console.log('Final CopyTitle:', CopyTitle);
-    }
-
     console.log('SkipTitle:', SkipTitle);
     return SkipTitle;
 }
