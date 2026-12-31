@@ -365,16 +365,51 @@ async function init() {
         }
     });
 
+    // Select the node that will be observed for mutations
+    const targetNode = wrappers[0];
+
+
+    if (targetNode.classList.contains('layout-done')) {
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+                waitForVisibleTab().then(() => {
+                    scrollToTitlePx(firstScrollPos.element, 80);
+                })
+            });
+        });
+    } else {
+        // Options for the observer (which mutations to observe)
+        const config = { attributes: true, attributeFilter: ["class"] };
+
+        // Callback function to execute when mutations are observed
+        const callback = (mutationList, observer) => {
+            for (const mutation of mutationList) {
+                if (mutation.type === "attributes") {
+                    if (mutation.target.classList.contains('layout-done')) {
+                        requestAnimationFrame(() => {
+                            requestAnimationFrame(() => {
+                                waitForVisibleTab().then(() => {
+                                    scrollToTitlePx(firstScrollPos.element, 80);
+                                })
+                            });
+                        });
+                        observerMasonry.disconnect();
+                        break;
+                    }
+                }
+            }
+        };
+
+        // Create an observer instance linked to the callback function
+        const observerMasonry = new MutationObserver(callback);
+
+        // Start observing the target node for configured mutations
+        observerMasonry.observe(targetNode, config);
+    }
+
+
     await Promise.all(workers);
 
-    requestAnimationFrame(() => {
-        requestAnimationFrame(() => {            
-            waitForVisibleTab().then(() => {
-                scrollToTitlePx(firstScrollPos.element, 80);
-            })
-        });
-    });
-    
     console.log("모든 렌더링이 완료되었습니다.");
 }
 
