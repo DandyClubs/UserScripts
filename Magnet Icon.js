@@ -311,10 +311,6 @@ async function init() {
     const concurrency = 2;
     const queue = [...wrappers];
 
-    let resolveFirst;
-    const firstPromise = new Promise(res => resolveFirst = res);
-    const firstWrapper = wrappers[0];
-
     const processWrapper = async (wrapper) => {
         try {
             const currentLoader = loaders.get(wrapper);
@@ -324,10 +320,6 @@ async function init() {
                 if (currentLoader) currentLoader.remove();
                 wrapper.classList.add('layout-done');
                 //wrapper.style.visibility = '';
-
-                if (wrapper === firstWrapper) {
-                    resolveFirst();
-                }
                 return;
             }
 
@@ -344,7 +336,7 @@ async function init() {
                 };
             });
 
-            console.log(imageState);
+            //console.log(imageState);
 
             void wrapper.offsetWidth;
             const columnCount = imgCount > 2 ? 3 : 2;
@@ -359,10 +351,6 @@ async function init() {
 
         } catch (err) {
             console.error("Layout error:", err);
-        } finally {
-            if (wrapper === firstWrapper) {
-                resolveFirst();
-            }
         }
     };
 
@@ -375,20 +363,16 @@ async function init() {
         }
     });
 
-    await firstPromise;
+    await Promise.all(workers);
+
     requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-            console.log("첫 번째 섹션 처리 완료. 스크롤 위치 조정 중...", firstScrollPos?.element);
+        requestAnimationFrame(() => {            
             waitForVisibleTab().then(() => {
-                if (firstScrollPos?.element) {
-                    scrollToTitlePx(firstScrollPos.element, 80);
-                }
+                scrollToTitlePx(firstScrollPos.element, 80);
             })
         });
     });
-
-
-    await Promise.all(workers);
+    
     console.log("모든 렌더링이 완료되었습니다.");
 }
 
