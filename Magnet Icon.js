@@ -325,6 +325,7 @@ async function init() {
 
             await smartImageLoader(wrapper, currentLoader);
 
+            /*
             const imageState = [...wrapper.querySelectorAll('.image-masonry-item')].map((item, i) => {
                 const img = item.querySelector('img');
                 return {
@@ -336,7 +337,8 @@ async function init() {
                 };
             });
 
-            //console.log(imageState);
+            console.log(imageState);
+            */
 
             void wrapper.offsetWidth;
             const columnCount = imgCount > 2 ? 3 : 2;
