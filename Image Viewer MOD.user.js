@@ -1318,7 +1318,7 @@ async function processNextExpandTag() {
         if (typeof Management === 'function') Management();
     }
 
-    await sleep(50);
+    await sleep(10);
 
     if (!ExpandTagQueue.isEmpty()) {
         processNextExpandTag();
