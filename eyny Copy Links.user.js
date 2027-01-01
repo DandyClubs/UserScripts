@@ -220,11 +220,16 @@ const PREFIX_RE = new RegExp(
 );
 
 // 2) 제목 뒤 꼬리표(용량, 포맷 태그, 깨진 【9.15Gb 등) 제거용
+const SUFFIX_MARKER_RE = /용량|影片大小|檔案大小|容量|格式|\d+(?:\.\d+)?\s*(?:MB|GB|TB|M|G)(?![A-Za-z0-9])|\b(?:KF|WF)\b|無碼|有碼|中字|繁中|簡中/i;
+const BRACKET_PAIRS = new Map([
+  ['(', ')'],
+  ['[', ']'],
+  ['【', '】'],
+  ['（', '）']
+]);
 const SUFFIX_RE = new RegExp(
   `(?:` +
-    `\\s*【\\s*\\d+(?:\\.\\d+)?\\s*(?:MB|GB|TB|M|G|Gb|Mb)(?:\\b|[^】]*$)` + // 【9.15Gb, 【影片大小...
-    `|\\s*【\\s*(?:影片大小|檔案大小|容量|格式)[^】]*】?.*$` +
-    `|\\s*[\\[\\(]\\s*(?:MP4|MKV|AVI|WMV|ISO|ZIP|RAR|7Z)[^\\]\\)]*[\\]\\)].*$` +
+    `\\s*[\\[\\(]\\s*(?:MP4|MKV|AVI|WMV|ISO|ZIP|RAR|7Z)[^\\]\\)]*[\\]\\)].*$` +
     `|\\s+[@＠]?(?:KF|WF|無碼|有碼|中字|繁中|簡中).*$` +
     `|\\s*$` +
   `)`,
@@ -1106,6 +1111,41 @@ function byteLengthOfCheck(titleText) {
     return lineByte;
 }
 
+function removeMarkedBracketGroups(text) {
+    let result = '';
+
+    for (let index = 0; index < text.length;) {
+        const firstClosingBracket = BRACKET_PAIRS.get(text[index]);
+        if (!firstClosingBracket) {
+            result += text[index];
+            index++;
+            continue;
+        }
+
+        const closingBrackets = [firstClosingBracket];
+        let end = index + 1;
+        while (end < text.length && closingBrackets.length) {
+            const nestedClosingBracket = BRACKET_PAIRS.get(text[end]);
+            if (nestedClosingBracket) {
+                closingBrackets.push(nestedClosingBracket);
+            } else if (text[end] === closingBrackets[closingBrackets.length - 1]) {
+                closingBrackets.pop();
+            }
+            end++;
+        }
+
+        const contentEnd = closingBrackets.length ? text.length : end - 1;
+        if (SUFFIX_MARKER_RE.test(text.slice(index + 1, contentEnd))) {
+            index = closingBrackets.length ? text.length : end;
+        } else {
+            result += text[index];
+            index++;
+        }
+    }
+
+    return result;
+}
+
 function extractPureTitle(raw) {
     if (!raw || !TITLE_EXPR.test(raw)) return '';
 
@@ -1122,11 +1162,10 @@ function extractPureTitle(raw) {
             : `${titleLine} ${followingTitleLine}`;
     }
 
-    return targetLine
-        .replace(PREFIX_RE, '')
+    return removeMarkedBracketGroups(targetLine.replace(PREFIX_RE, ''))
         .replace(SUFFIX_RE, '')
         .replace(/\s+\[/g, ' [')
-        .replace(/^[\s【】()（）:：]+|[\s【】()（）:：]+$/g, '')
+        .replace(/^[\s:：]+|[\s:：]+$/g, '')
         .trim();
 }
 
